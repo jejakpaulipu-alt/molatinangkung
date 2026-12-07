@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOLA TINANGKUNG - Sampaikan Aspirasi, Wujudkan Solusi</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Konfigurasi Warna & Font Kustom Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        mola: {
+                            navy: '#0B3B8C',
+                            blue: '#0072CE',
+                            sky: '#38BDF8',
+                            green: '#0D8A38',
+                            greenLight: '#16A34A',
+                            gold: '#F59E0B',
+                            yellow: '#FBBF24',
+                            bg: '#F8FAFC'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(11, 59, 140, 0.08)',
+                        'glow': '0 0 25px rgba(0, 114, 206, 0.25)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Scrollbar & Animasi Halus */
+        body {
+            background-color: #F8FAFC;
+            color: #1E293B;
+        }
+        .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+        @keyframes pulseWave {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.65; transform: scale(1.06); }
+        }
+        .animate-wave {
+            animation: pulseWave 2.5s ease-in-out infinite;
+            transform-origin: center;
+        }
+        .tab-active {
+            border-bottom: 3px solid #0072CE;
+            color: #0B3B8C;
+            font-weight: 700;
+        }
+        /* Glassmorphism ringan untuk header */
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-mola-blue selection:text-white">
+
+    <!-- Notifikasi Toast Melayang (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Banner Status Mode Petugas Kecamatan (Muncul saat Mode Admin Aktif) -->
+    <div id="admin-banner" class="hidden bg-gradient-to-r from-mola-navy via-mola-blue to-mola-green text-white text-xs sm:text-sm py-2 px-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-mola-yellow text-mola-navy font-bold">
+                    <i class="fa-solid fa-user-shield"></i>
+                </span>
+                <span><strong>MODE PETUGAS KECAMATAN TINANGKUNG AKTIF:</strong> Anda dapat memverifikasi laporan, memperbarui status tiket, dan memberi tanggapan resmi.</span>
+            </div>
+            <button onclick="logoutAdminMode()" class="bg-white/20 hover:bg-white/30 text-white font-semibold px-3 py-1 rounded-lg transition text-xs cursor-pointer">
+                Keluar Mode Petugas
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. HEADER & NAVIGASI UTAMA                                            -->
+    <!-- ===================================================================== -->
+    <header class="glass-nav border-b border-slate-200/80 sticky top-0 z-40 transition-all" id="main-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Brand & Logo SVG Kustom MOLA TINANGKUNG -->
+                <a href="#beranda" class="flex items-center gap-3 group focus:outline-none">
+                    <div id="navbar-logo-wrapper" role="button" tabindex="0" aria-label="Buka login petugas" title="Klik untuk login petugas" onclick="event.preventDefault(); event.stopPropagation(); toggleAdminMode()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); toggleAdminMode(); }" class="w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105 cursor-pointer">
+                        <!-- Logo dirender via JS agar sinkron dengan opsi upload logo asli -->
+                    </div>
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-mola-navy leading-none">MOLA</span>
+                            <span class="bg-mola-green text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md tracking-wider uppercase">TINANGKUNG</span>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">Kab. Banggai Kepulauan</span>
+                    </div>
+                </a>
+
+                <!-- Menu Navigasi Desktop -->
+                <nav class="hidden lg:flex items-center gap-7 text-sm font-semibold text-slate-600">
+                    <a href="#beranda" class="hover:text-mola-blue transition">Beranda</a>
+                    <a href="#buat-laporan" class="hover:text-mola-blue transition">Buat Laporan</a>
+                    <a href="#lacak-aspirasi" class="hover:text-mola-blue transition">Lacak & Aspirasi</a>
+                    <a href="#layanan-publik" class="hover:text-mola-blue transition">Layanan Publik</a>
+                    <a href="#statistik" class="hover:text-mola-blue transition">Transparansi</a>
+                </nav>
+
+                <!-- Aksi publik: akses petugas hanya tersedia melalui rute khusus #petugas -->
+                <div class="hidden sm:flex items-center gap-2.5">
+                    <button onclick="openEmergencyModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition cursor-pointer">
+                        <i class="fa-solid fa-phone-volume animate-pulse"></i>
+                        <span>Darurat</span>
+                    </button>
+                </div>
+
+                <!-- Tombol Hamburger Mobile -->
+                <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 focus:outline-none" aria-label="Buka Menu">
+                    <i class="fa-solid fa-bars text-xl" id="mobile-menu-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Drawer Menu Mobile -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 px-4 pt-3 pb-5 space-y-2 shadow-xl">
+            <a href="#beranda" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-blue-50 hover:text-mola-blue">Beranda</a>
+            <a href="#buat-laporan" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-blue-50 hover:text-mola-blue">Buat Laporan / Aspirasi</a>
+            <a href="#lacak-aspirasi" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-blue-50 hover:text-mola-blue">Lacak Tiket & Daftar Publik</a>
+            <a href="#layanan-publik" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-blue-50 hover:text-mola-blue">Direktori Layanan Publik</a>
+            <a href="#statistik" onclick="toggleMobileMenu()" class="block px-4 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-blue-50 hover:text-mola-blue">Statistik & Transparansi</a>
+            <div class="pt-2 border-t border-slate-100 flex gap-2">
+                <button onclick="toggleMobileMenu(); openEmergencyModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200">
+                    <i class="fa-solid fa-phone-volume mr-1"></i> Kontak Darurat
+                </button>
+                <!-- Portal petugas tidak ditampilkan pada menu warga umum. -->
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 2. HERO SECTION                                                       -->
+    <!-- ===================================================================== -->
+    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-white via-blue-50/40 to-mola-bg pt-8 pb-16 sm:pt-12 sm:pb-24">
+        <!-- Dekorasi Latar Belakang Abstrak -->
+        <div class="absolute top-0 right-0 -translate-y-12 translate-x-1/4 w-96 h-96 bg-mola-blue/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/4 w-80 h-80 bg-mola-green/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                
+                <!-- Kolom Kiri: Konten Utama & Pencarian Tiket -->
+                <div class="lg:col-span-7 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-mola-navy text-xs sm:text-sm font-bold mb-5 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-mola-green animate-ping"></span>
+                        <span>Portal Resmi Kecamatan Tinangkung • Banggai Kepulauan</span>
+                    </div>
+
+                    <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-[3.25rem] text-mola-navy leading-[1.15] tracking-tight mb-4">
+                        Sampaikan Aspirasi, <br class="hidden sm:inline">
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-mola-blue via-mola-green to-mola-gold">
+                            Wujudkan Solusi
+                        </span>
+                    </h1>
+
+                    <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 mb-8 leading-relaxed">
+                        Kanal terpadu pelayanan publik, pengaduan masyarakat, dan aspirasi pembangunan bagi seluruh warga Desa dan Kelurahan di Kecamatan Tinangkung secara transparan, cepat, dan terukur.
+                    </p>
+
+                    <!-- Tombol CTA Utama -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-9">
+                        <a href="#buat-laporan" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-gradient-to-r from-mola-navy to-mola-blue hover:from-mola-blue hover:to-mola-navy text-white font-bold text-base shadow-lg shadow-blue-900/20 transition transform hover:-translate-y-0.5">
+                            <i class="fa-solid fa-bullhorn text-mola-yellow"></i>
+                            <span>Sampaikan Aspirasi / Pengaduan</span>
+                        </a>
+                        <a href="#layanan-publik" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white hover:bg-slate-50 text-mola-navy font-bold text-base border border-slate-200 shadow-sm transition">
+                            <i class="fa-solid fa-file-signature text-mola-green"></i>
+                            <span>Info Layanan Desa/Kecamatan</span>
+                        </a>
+                    </div>
+
+                    <!-- Kotak Pencarian Cepat Nomor Tiket -->
+                    <div class="bg-white p-2.5 sm:p-3 rounded-2xl shadow-soft border border-slate-200/90 max-w-xl mx-auto lg:mx-0">
+                        <form onsubmit="quickTrackTicket(event)" class="flex flex-col sm:flex-row gap-2">
+                            <div class="relative flex-1">
+                                <i class="fa-solid fa-ticket absolute left-3.5 top-1/2 -translate-y-1/2 text-mola-blue"></i>
+                                <input type="text" id="hero-ticket-input" placeholder="Masukkan Nomor Tiket (cth: MOLA-2026-1001)" class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-mola-blue focus:bg-white transition uppercase">
+                            </div>
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-mola-green hover:bg-mola-greenLight text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Lacak Tiket</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Kartu Identitas Logo MOLA TINANGKUNG & Opsi Unggah Logo Asli -->
+                <div class="lg:col-span-5 flex flex-col items-center">
+                    <div class="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-soft border border-slate-100 text-center">
+                        <!-- Lencana Sudut -->
+                        <div class="absolute -top-3.5 right-6 bg-gradient-to-r from-mola-gold to-mola-yellow text-mola-navy text-xs font-extrabold px-3.5 py-1 rounded-full shadow-md flex items-center gap-1.5">
+                            <i class="fa-solid fa-star"></i>
+                            <span>RESPON CEPAT 24 JAM</span>
+                        </div>
+
+                        <!-- Wadah Utama Logo SVG Kustom / Gambar Unggahan -->
+                        <div id="hero-logo-container" class="w-full max-w-[330px] mx-auto my-2 animate-float">
+                            <!-- Diisi secara dinamis oleh SVG Logo Kustom MOLA TINANGKUNG -->
+                        </div>
+
+                        <!-- Kontrol Ganti/Unggah Gambar Logo Asli -->
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2">
+                            <label for="upload-custom-logo" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-mola-blue text-xs font-semibold cursor-pointer transition">
+                                <i class="fa-solid fa-image"></i>
+                                <span>Tampilkan File Logo Asli</span>
+                            </label>
+                            <input type="file" id="upload-custom-logo" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                            
+                            <button id="btn-reset-logo" onclick="resetToSvgLogo()" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer transition">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span>Kembali ke Logo Vektor</span>
+                            </button>
+                        </div>
+
+                        <!-- Statistik Ringkas Mini di Bawah Logo -->
+                        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-slate-100">
+                            <div class="p-2 rounded-xl bg-blue-50/70">
+                                <div class="font-display font-extrabold text-lg sm:text-xl text-mola-navy" id="hero-stat-total">0</div>
+                                <div class="text-[11px] font-medium text-slate-600">Total Aspirasi</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-green-50/70">
+                                <div class="font-display font-extrabold text-lg sm:text-xl text-mola-green" id="hero-stat-done">0</div>
+                                <div class="text-[11px] font-medium text-slate-600">Terselesaikan</div>
+                            </div>
+                            <div class="p-2 rounded-xl bg-amber-50/80">
+                                <div class="font-display font-extrabold text-lg sm:text-xl text-mola-gold">11</div>
+                                <div class="text-[11px] font-medium text-slate-600">Desa/Kelurahan</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. FORMULIR SAMPAIKAN ASPIRASI & PENGADUAN (INTERAKTIF)               -->
+    <!-- ===================================================================== -->
+    <section id="buat-laporan" class="py-14 sm:py-20 bg-white border-y border-slate-200/70">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="inline-block px-3 py-1 rounded-full bg-green-50 text-mola-green text-xs font-bold uppercase tracking-wider mb-2">Kanal Partisipasi Warga</span>
+                <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-mola-navy mb-3">Sampaikan Aspirasi & Pengaduan</h2>
+                <p class="text-slate-600 text-sm sm:text-base">Laporkan kendala layanan publik, usulkan pembangunan desa, atau sampaikan apresiasi Anda. Setiap laporan tercatat resmi dan mendapatkan Nomor Tiket pelacakan.</p>
+            </div>
+
+            <!-- Kartu Formulir Utama -->
+            <div class="bg-slate-50/70 rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-soft">
+                <form id="aspirasi-form" onsubmit="submitReport(event)" class="space-y-6">
+                    
+                    <!-- Step 1: Pilih Jenis Laporan -->
+                    <div>
+                        <label class="block text-sm font-bold text-mola-navy mb-3">1. Pilih Klasifikasi Penyampaian <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="report-type-group">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reportType" value="Pengaduan Layanan" class="peer sr-only" checked>
+                                <div class="p-3.5 rounded-2xl bg-white border-2 border-slate-200 peer-checked:border-mola-blue peer-checked:bg-blue-50/60 transition text-center h-full flex flex-col items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-triangle-exclamation text-xl text-red-500"></i>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-800">Pengaduan Layanan</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reportType" value="Aspirasi Pembangunan" class="peer sr-only">
+                                <div class="p-3.5 rounded-2xl bg-white border-2 border-slate-200 peer-checked:border-mola-green peer-checked:bg-green-50/60 transition text-center h-full flex flex-col items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-lightbulb text-xl text-mola-green"></i>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-800">Aspirasi Pembangunan</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reportType" value="Permintaan Informasi" class="peer sr-only">
+                                <div class="p-3.5 rounded-2xl bg-white border-2 border-slate-200 peer-checked:border-mola-blue peer-checked:bg-blue-50/60 transition text-center h-full flex flex-col items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-question text-xl text-mola-blue"></i>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-800">Permintaan Informasi</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="reportType" value="Apresiasi" class="peer sr-only">
+                                <div class="p-3.5 rounded-2xl bg-white border-2 border-slate-200 peer-checked:border-mola-gold peer-checked:bg-amber-50/60 transition text-center h-full flex flex-col items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-heart text-xl text-mola-gold"></i>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-800">Apresiasi Kinerja</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Kategori & Wilayah Desa/Kelurahan -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="category" class="block text-sm font-bold text-mola-navy mb-2">2. Kategori Bidang <span class="text-red-500">*</span></label>
+                            <select id="category" required class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                                <option value="Infrastruktur & Jalan">Infrastruktur & Jalan</option>
+                                <option value="Administrasi Kependudukan">Administrasi Kependudukan (KTP/KK/Surat Desa)</option>
+                                <option value="Kesehatan & Posyandu">Kesehatan & Posyandu</option>
+                                <option value="Pendidikan">Pendidikan</option>
+                                <option value="Kebersihan & Lingkungan">Kebersihan & Lingkungan</option>
+                                <option value="Keamanan & Ketertiban">Keamanan & Ketertiban</option>
+                                <option value="Pertanian & Kelautan">Pertanian & Kelautan</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="village" class="block text-sm font-bold text-mola-navy mb-2">3. Desa / Kelurahan di Kec. Tinangkung <span class="text-red-500">*</span></label>
+                            <select id="village" required class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                                <option value="Kelurahan Salakan">Kelurahan Salakan (Ibu Kota Kecamatan)</option>
+                                <option value="Desa Tompudau">Desa Tompudau</option>
+                                <option value="Desa Baka">Desa Baka</option>
+                                <option value="Desa Bongganan">Desa Bongganan</option>
+                                <option value="Desa Bulungkobit">Desa Bulungkobit</option>
+                                <option value="Desa Bakalan">Desa Bakalan</option>
+                                <option value="Desa Bungin">Desa Bungin</option>
+                                <option value="Desa Ambelang">Desa Ambelang</option>
+                                <option value="Desa Kautu">Desa Kautu</option>
+                                <option value="Desa Manggalai">Desa Manggalai</option>
+                                <option value="Desa Saiyong">Desa Saiyong</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Judul & Lokasi Spesifik -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="title" class="block text-sm font-bold text-mola-navy mb-2">4. Judul Singkat Laporan/Aspirasi <span class="text-red-500">*</span></label>
+                            <input type="text" id="title" required placeholder="Contoh: Perbaikan Lampu Jalan Poros Salakan" class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        </div>
+                        <div>
+                            <label for="specificLocation" class="block text-sm font-bold text-mola-navy mb-2">5. Lokasi Spesifik / Dusun / RT <span class="text-red-500">*</span></label>
+                            <input type="text" id="specificLocation" required placeholder="Contoh: Dusun II dekat Pasar Rakyat / Dermaga" class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Uraian Detail -->
+                    <div>
+                        <label for="description" class="block text-sm font-bold text-mola-navy mb-2">6. Uraian Detail Aspirasi / Kejadian <span class="text-red-500">*</span></label>
+                        <textarea id="description" rows="4" required placeholder="Jelaskan kronologi kejadian, kondisi lapangan, atau usulan solusi secara jelas agar petugas dapat menindaklanjuti dengan tepat..." class="w-full px-4 py-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue"></textarea>
+                    </div>
+
+                    <!-- Step 5: Identitas Pelapor & Simulasi Lampiran Foto -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-slate-200/80">
+                        <div class="md:col-span-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="reporterName" class="text-sm font-bold text-mola-navy">7. Nama Pelapor</label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+                                    <input type="checkbox" id="isAnonymous" onchange="toggleAnonymousInput()" class="rounded text-mola-blue focus:ring-mola-blue">
+                                    <span>Sembunyikan (Anonim)</span>
+                                </label>
+                            </div>
+                            <input type="text" id="reporterName" required placeholder="Nama Lengkap Anda" class="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label for="whatsapp" class="block text-sm font-bold text-mola-navy mb-2">8. Nomor WhatsApp (Aktif) <span class="text-red-500">*</span></label>
+                            <input type="tel" id="whatsapp" required placeholder="0812-XXXX-XXXX" class="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                            <p class="text-[11px] text-slate-500 mt-1">*Dirahasiakan, hanya untuk notifikasi progres tiket.</p>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label class="block text-sm font-bold text-mola-navy mb-2">9. Lampiran Foto Bukti (Opsional)</label>
+                            <label for="photoEvidence" class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-white border-2 border-dashed border-slate-300 hover:border-mola-blue text-slate-600 hover:text-mola-blue text-sm font-semibold cursor-pointer transition">
+                                <i class="fa-solid fa-camera"></i>
+                                <span id="photo-label-text" class="truncate">Pilih Foto Lapangan</span>
+                            </label>
+                            <input type="file" id="photoEvidence" accept="image/*" class="hidden" onchange="previewEvidencePhoto(event)">
+                            <div id="photo-preview-badge" class="hidden mt-2 flex items-center justify-between bg-blue-50 text-mola-navy text-xs px-3 py-1.5 rounded-lg">
+                                <span class="truncate font-medium"><i class="fa-solid fa-check-circle text-mola-green mr-1"></i> Foto siap dilampirkan</span>
+                                <button type="button" onclick="clearEvidencePhoto()" class="text-red-500 hover:underline font-bold ml-2">Hapus</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Kirim -->
+                    <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock text-mola-green"></i>
+                            Data Anda dilindungi sesuai standar pelayanan publik Kecamatan Tinangkung.
+                        </p>
+                        <button type="submit" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-mola-green to-mola-greenLight hover:from-mola-navy hover:to-mola-blue text-white font-display font-bold text-base shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Kirim Aspirasi Sekarang</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. LACAK STATUS TIKET & FEED ASPIRASI PUBLIK                          -->
+    <!-- ===================================================================== -->
+    <section id="lacak-aspirasi" class="py-14 sm:py-20 bg-mola-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-mola-navy text-xs font-bold uppercase tracking-wider mb-2">Transparansi & Akuntabilitas</span>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-mola-navy">Lacak Tiket & Aspirasi Warga</h2>
+                </div>
+                
+                <!-- Pencarian Nomor Tiket & Kata Kunci -->
+                <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+                    <div class="relative flex-1 sm:w-72">
+                        <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="search-feed-input" oninput="renderReportsFeed()" placeholder="Cari No. Tiket, judul, atau desa..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                    </div>
+                    <button onclick="resetFilters()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition cursor-pointer">
+                        Reset Filter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Filter Kategori, Desa, dan Status -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Filter Status Penanganan</label>
+                    <select id="filter-status" onchange="renderReportsFeed()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        <option value="ALL">Semua Status</option>
+                        <option value="Diterima">Menunggu Verifikasi (Diterima)</option>
+                        <option value="Diproses">Sedang Diproses / Tindak Lanjut</option>
+                        <option value="Selesai">Selesai & Solusi Terwujud</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Filter Wilayah Desa/Kelurahan</label>
+                    <select id="filter-village" onchange="renderReportsFeed()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        <option value="ALL">Seluruh Kec. Tinangkung</option>
+                        <option value="Kelurahan Salakan">Kelurahan Salakan</option>
+                        <option value="Desa Tompudau">Desa Tompudau</option>
+                        <option value="Desa Baka">Desa Baka</option>
+                        <option value="Desa Bongganan">Desa Bongganan</option>
+                        <option value="Desa Bulungkobit">Desa Bulungkobit</option>
+                        <option value="Desa Kauta">Desa Kauta</option>
+                        <option value="Desa Luksagu">Desa Luksagu</option>
+                        <option value="Desa Manggalai">Desa Manggalai</option>
+                        <option value="Desa Mansamat A">Desa Mansamat A</option>
+                        <option value="Desa Mansamat B">Desa Mansamat B</option>
+                        <option value="Desa Saiyong">Desa Saiyong</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Filter Kategori Bidang</label>
+                    <select id="filter-category" onchange="renderReportsFeed()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                        <option value="ALL">Semua Kategori</option>
+                        <option value="Infrastruktur & Jalan">Infrastruktur & Jalan</option>
+                        <option value="Administrasi Kependudukan">Administrasi Kependudukan</option>
+                        <option value="Kesehatan & Posyandu">Kesehatan & Posyandu</option>
+                        <option value="Pendidikan">Pendidikan</option>
+                        <option value="Kebersihan & Lingkungan">Kebersihan & Lingkungan</option>
+                        <option value="Keamanan & Ketertiban">Keamanan & Ketertiban</option>
+                        <option value="Pertanian & Kelautan">Pertanian & Kelautan</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Daftar Aspirasi & Pengaduan -->
+            <div id="reports-feed-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Dirender secara dinamis lewat JavaScript -->
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. DIREKTORI LAYANAN PUBLIK KECAMATAN TINANGKUNG                      -->
+    <!-- ===================================================================== -->
+    <section id="layanan-publik" class="py-14 sm:py-20 bg-white border-t border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">Standar Pelayanan Publik</span>
+                <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-mola-navy mb-3">Direktori Layanan Kecamatan</h2>
+                <p class="text-slate-600 text-sm sm:text-base">Panduan persyaratan administrasi kependudukan, perizinan usaha mikro, dan layanan darurat di wilayah Kecamatan Tinangkung.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- Kartu Layanan 1 -->
+                <div class="rounded-3xl p-6 bg-slate-50 border border-slate-200/90 hover:border-mola-blue hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-mola-blue flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-id-card"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold">GRATIS • 1 Hari</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy mb-2">Pengantar KTP-el, KK & Pindah Domisili</h3>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">Layanan verifikasi dan penerbitan surat pengantar administrasi kependudukan sebelum ke Disdukcapil Banggai Kepulauan.</p>
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-700">
+                            <p class="font-bold text-mola-navy">Persyaratan Utama:</p>
+                            <p>• Surat Pengantar dari Kepala Desa / Lurah</p>
+                            <p>• Fotokopi Kartu Keluarga (KK) terbaru</p>
+                            <p>• Akta Kelahiran / Buku Nikah (jika perubahan data)</p>
+                        </div>
+                    </div>
+                    <button onclick="prefillInquiry('Permintaan Informasi', 'Administrasi Kependudukan', 'Tanya Prosedur Pengurusan Pengantar KTP/KK')" class="mt-5 w-full py-2.5 rounded-xl bg-white hover:bg-mola-navy text-mola-navy hover:text-white border border-slate-300 font-bold text-xs transition cursor-pointer">
+                        Tanya Petugas Layanan
+                    </button>
+                </div>
+
+                <!-- Kartu Layanan 2 -->
+                <div class="rounded-3xl p-6 bg-slate-50 border border-slate-200/90 hover:border-mola-green hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-green-100 text-mola-green flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-store"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold">GRATIS • 1 Hari</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy mb-2">Surat Keterangan Usaha (SKU) & Rekomendasi UMKM</h3>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">Penerbitan legalitas usaha mikro bagi pelaku usaha, nelayan, petani, dan pedagang di Kecamatan Tinangkung.</p>
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-700">
+                            <p class="font-bold text-mola-navy">Persyaratan Utama:</p>
+                            <p>• Surat Keterangan Usaha dari Desa/Kelurahan</p>
+                            <p>• Fotokopi KTP-el & Kartu Keluarga pemohon</p>
+                            <p>• Foto tempat/kegiatan usaha yang dijalankan</p>
+                        </div>
+                    </div>
+                    <button onclick="prefillInquiry('Permintaan Informasi', 'Administrasi Kependudukan', 'Pengajuan Surat Keterangan Usaha (SKU) Kecamatan')" class="mt-5 w-full py-2.5 rounded-xl bg-white hover:bg-mola-green text-mola-green hover:text-white border border-slate-300 font-bold text-xs transition cursor-pointer">
+                        Ajukan Konsultasi SKU
+                    </button>
+                </div>
+
+                <!-- Kartu Layanan 3 -->
+                <div class="rounded-3xl p-6 bg-slate-50 border border-slate-200/90 hover:border-mola-gold hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-mola-gold flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-hand-holding-heart"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold">GRATIS • 30 Menit</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy mb-2">Surat Keterangan Tidak Mampu (SKTM) & Beasiswa</h3>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">Pengesahan SKTM untuk keperluan layanan kesehatan rujukan RSUD Trikora Salakan maupun pengajuan beasiswa pendidikan.</p>
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-700">
+                            <p class="font-bold text-mola-navy">Persyaratan Utama:</p>
+                            <p>• Surat Keterangan Tidak Mampu dari Desa/Kelurahan</p>
+                            <p>• Fotokopi KTP-el dan Kartu Keluarga (KK)</p>
+                            <p>• Surat Rujukan Medis / Bukti Pendaftaran Sekolah</p>
+                        </div>
+                    </div>
+                    <button onclick="prefillInquiry('Permintaan Informasi', 'Kesehatan & Posyandu', 'Informasi Pengesahan SKTM Kecamatan')" class="mt-5 w-full py-2.5 rounded-xl bg-white hover:bg-mola-gold text-amber-800 hover:text-white border border-slate-300 font-bold text-xs transition cursor-pointer">
+                        Tanya Layanan SKTM
+                    </button>
+                </div>
+
+                <!-- Kartu Layanan 4 -->
+                <div class="rounded-3xl p-6 bg-slate-50 border border-slate-200/90 hover:border-mola-blue hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-100 text-mola-navy flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-ring"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold">GRATIS • 1 Hari</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy mb-2">Dispensasi & Rekomendasi Nikah (KUA)</h3>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">Layanan rekomendasi administratif pernikahan menuju Kantor Urusan Agama (KUA) Kecamatan Tinangkung.</p>
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-700">
+                            <p class="font-bold text-mola-navy">Persyaratan Utama:</p>
+                            <p>• Formulir Model N1 - N4 dari Desa/Kelurahan</p>
+                            <p>• Fotokopi KTP, KK, dan Akta Kelahiran calon pengantin</p>
+                            <p>• Surat keterangan belum menikah dari Desa/Kelurahan</p>
+                        </div>
+                    </div>
+                    <button onclick="prefillInquiry('Permintaan Informasi', 'Administrasi Kependudukan', 'Konsultasi Rekomendasi Nikah Kecamatan')" class="mt-5 w-full py-2.5 rounded-xl bg-white hover:bg-mola-navy text-mola-navy hover:text-white border border-slate-300 font-bold text-xs transition cursor-pointer">
+                        Tanya Persyaratan Nikah
+                    </button>
+                </div>
+
+                <!-- Kartu Layanan 5 -->
+                <div class="rounded-3xl p-6 bg-slate-50 border border-slate-200/90 hover:border-mola-green hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-green-100 text-mola-green flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-landmark"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold">GRATIS • 2 Hari</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy mb-2">Legalisasi Dokumen & Surat Keterangan Ahli Waris</h3>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">Registrasi dan pengesahan surat pernyataan ahli waris serta legalisasi dokumen kependudukan tingkat kecamatan.</p>
+                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-700">
+                            <p class="font-bold text-mola-navy">Persyaratan Utama:</p>
+                            <p>• Surat Kematian & Pernyataan Ahli Waris bermaterai</p>
+                            <p>• Tanda tangan saksi dan Kepala Desa / Lurah</p>
+                            <p>• Fotokopi KTP & KK seluruh ahli waris</p>
+                        </div>
+                    </div>
+                    <button onclick="prefillInquiry('Permintaan Informasi', 'Administrasi Kependudukan', 'Prosedur Registrasi Ahli Waris')" class="mt-5 w-full py-2.5 rounded-xl bg-white hover:bg-mola-green text-mola-green hover:text-white border border-slate-300 font-bold text-xs transition cursor-pointer">
+                        Tanya Layanan Legalisasi
+                    </button>
+                </div>
+
+                <!-- Kartu Layanan 6: Darurat -->
+                <div class="rounded-3xl p-6 bg-gradient-to-br from-mola-navy to-mola-blue text-white shadow-soft flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-white/15 text-mola-yellow flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-truck-medical"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-red-500 text-white text-xs font-extrabold">SIAGA 24 JAM</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg mb-2">Layanan Darurat & Puskesmas Salakan</h3>
+                        <p class="text-xs text-blue-100 mb-4 leading-relaxed">Akses cepat koordinasi kebencanaan, keamanan ketertiban umum (Trantib), dan ambulans gawat darurat wilayah Tinangkung.</p>
+                        <div class="bg-white/10 backdrop-blur-sm p-3.5 rounded-2xl border border-white/15 text-xs space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-blue-100">Puskesmas Salakan / IGD:</span>
+                                <span class="font-bold text-mola-yellow">119 / (0462) 21118</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-blue-100">Polsek Tinangkung:</span>
+                                <span class="font-bold text-mola-yellow">110 / Siaga Mako</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-blue-100">Lapor Camat:</span>
+                                <span class="font-bold text-mola-yellow">0812-4245-1925</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openEmergencyModal()" class="mt-5 w-full py-2.5 rounded-xl bg-mola-yellow hover:bg-amber-400 text-mola-navy font-extrabold text-xs transition cursor-pointer shadow">
+                        <i class="fa-solid fa-phone mr-1.5"></i> Buka Panggilan Darurat
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 6. DASHBOARD STATISTIK & TRANSPARANSI                                 -->
+    <!-- ===================================================================== -->
+    <section id="statistik" class="py-14 sm:py-20 bg-mola-bg border-t border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-mola-navy text-xs font-bold uppercase tracking-wider mb-2">Keterbukaan Informasi Publik</span>
+                <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-mola-navy mb-3">Statistik & Kinerja Penanganan</h2>
+                <p class="text-slate-600 text-sm sm:text-base">Rekapitulasi langsung laporan masyarakat Kecamatan Tinangkung berdasarkan status penyelesaian dan bidang layanan.</p>
+            </div>
+
+            <!-- 4 Kartu Metrik Utama -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase text-slate-400">Total Masuk</span>
+                        <span class="w-9 h-9 rounded-xl bg-blue-50 text-mola-blue flex items-center justify-center"><i class="fa-solid fa-inbox"></i></span>
+                    </div>
+                    <div class="font-display font-extrabold text-3xl text-mola-navy" id="stat-total-count">0</div>
+                    <p class="text-xs text-slate-500 mt-1">Aspirasi & pengaduan tercatat</p>
+                </div>
+
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase text-slate-400">Sedang Diproses</span>
+                        <span class="w-9 h-9 rounded-xl bg-amber-50 text-mola-gold flex items-center justify-center"><i class="fa-solid fa-gears"></i></span>
+                    </div>
+                    <div class="font-display font-extrabold text-3xl text-mola-gold" id="stat-process-count">0</div>
+                    <p class="text-xs text-slate-500 mt-1">Koordinasi desa & instansi</p>
+                </div>
+
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase text-slate-400">Solusi Terwujud</span>
+                        <span class="w-9 h-9 rounded-xl bg-green-50 text-mola-green flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+                    </div>
+                    <div class="font-display font-extrabold text-3xl text-mola-green" id="stat-done-count">0</div>
+                    <p class="text-xs text-slate-500 mt-1">Laporan selesai ditangani</p>
+                </div>
+
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase text-slate-400">Tingkat Resolusi</span>
+                        <span class="w-9 h-9 rounded-xl bg-indigo-50 text-mola-navy flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
+                    </div>
+                    <div class="font-display font-extrabold text-3xl text-mola-navy" id="stat-rate-percent">0%</div>
+                    <p class="text-xs text-slate-500 mt-1">Indeks penyelesaian laporan</p>
+                </div>
+            </div>
+
+            <!-- Grafik Batang Horizontal Kategori Laporan -->
+            <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-soft">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-mola-navy">Distribusi Aspirasi per Kategori Bidang</h3>
+                        <p class="text-xs text-slate-500">Data diperbarui secara otomatis setiap kali ada laporan baru masuk.</p>
+                    </div>
+                    <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 self-start">Tahun Berjalan 2026</span>
+                </div>
+
+                <div id="category-chart-container" class="space-y-4">
+                    <!-- Progress bar dirender dinamis lewat JS -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 7. FOOTER                                                             -->
+    <!-- ===================================================================== -->
+    <footer class="bg-mola-navy text-white pt-14 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/15">
+                <div class="md:col-span-5 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center" id="footer-logo-mini"></div>
+                        <div>
+                            <h4 class="font-display font-extrabold text-xl tracking-tight">MOLA TINANGKUNG</h4>
+                            <p class="text-xs text-mola-yellow font-semibold">Sampaikan Aspirasi, Wujudkan Solusi</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-blue-100 leading-relaxed">
+                        Sistem Informasi Pelayanan Publik dan Pengaduan Masyarakat Pemerintah Kecamatan Tinangkung, Kabupaten Banggai Kepulauan, Provinsi Sulawesi Tengah.
+                    </p>
+                </div>
+
+                <div class="md:col-span-4 space-y-2.5 text-sm">
+                    <h5 class="font-display font-bold text-base text-mola-yellow mb-3">Kantor Kecamatan Tinangkung</h5>
+                    <p class="text-blue-100 flex items-start gap-2.5">
+                        <i class="fa-solid fa-location-dot mt-1 text-mola-yellow"></i>
+                        <span>Jl. KRI.Imam Bonjol, Kelurahan Salakan, Kec. Tinangkung, Kab. Banggai Kepulauan, Sulawesi Tengah 94885</span>
+                    </p>
+                    <p class="text-blue-100 flex items-center gap-2.5">
+                        <i class="fa-solid fa-clock text-mola-yellow"></i>
+                        <span>Senin – Jumat: 08.00 – 16.00 WITA</span>
+                    </p>
+                    <p class="text-blue-100 flex items-center gap-2.5">
+                        <i class="fa-solid fa-envelope text-mola-yellow"></i>
+                        <span>kecamatantinangkung@gmail.com</span>
+                    </p>
+                </div>
+
+                <div class="md:col-span-3 space-y-2 text-sm">
+                    <h5 class="font-display font-bold text-base text-mola-yellow mb-3">Tautan Cepat</h5>
+                    <ul class="space-y-2 text-blue-100">
+                        <li><a href="#buat-laporan" class="hover:text-white transition">• Formulir Pengaduan Warga</a></li>
+                        <li><a href="#lacak-aspirasi" class="hover:text-white transition">• Cek Status Nomor Tiket</a></li>
+                        <li><a href="#layanan-publik" class="hover:text-white transition">• Persyaratan Layanan Desa</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200">
+                <p>&copy; 2026 Pemerintah Kecamatan Tinangkung - Kabupaten Banggai Kepulauan. Hak Cipta Dilindungi.</p>
+                <p class="flex items-center gap-1.5">
+                    <span>Ditenagai oleh</span>
+                    <span class="font-bold text-white">MOLA TINANGKUNG Digital Service</span>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: BUKTI TIKET BERHASIL DIKIRIM                                 -->
+    <!-- ===================================================================== -->
+    <div id="ticket-success-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 text-center relative animate-fadeIn">
+            <div class="w-16 h-16 rounded-full bg-green-100 text-mola-green flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 class="font-display font-extrabold text-2xl text-mola-navy mb-1">Aspirasi Berhasil Terkirim!</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mb-5">Simpan Nomor Tiket di bawah ini untuk memantau progres penanganan oleh petugas Kecamatan Tinangkung.</p>
+
+            <!-- Kartu Tiket -->
+            <div class="bg-gradient-to-br from-mola-navy to-mola-blue text-white rounded-2xl p-5 mb-5 relative overflow-hidden">
+                <div class="text-[11px] uppercase tracking-widest text-blue-200 font-semibold mb-1">Nomor Tiket Layanan Anda</div>
+                <div id="modal-ticket-number" class="font-display font-extrabold text-2xl sm:text-3xl tracking-wider text-mola-yellow select-all mb-3">MOLA-2026-0000</div>
+                <button onclick="copyTicketNumber()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition cursor-pointer">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Salin Nomor Tiket</span>
+                </button>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button onclick="closeModal('ticket-success-modal'); viewReportDetailByLastTicket()" class="flex-1 py-3 rounded-xl bg-mola-green hover:bg-mola-greenLight text-white font-bold text-sm transition cursor-pointer">
+                    Lihat Detail & Timeline
+                </button>
+                <button onclick="closeModal('ticket-success-modal')" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: DETAIL TIKET, TIMELINE PROGRES & TINDAK LANJUT PETUGAS       -->
+    <!-- ===================================================================== -->
+    <div id="report-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 my-8 max-h-[90vh] overflow-y-auto" id="report-detail-content">
+            <!-- Diisi secara dinamis saat kartu laporan diklik -->
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: LAYANAN DARURAT KECAMATAN TINANGKUNG                         -->
+    <!-- ===================================================================== -->
+    <div id="emergency-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-phone-volume"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-mola-navy">Kontak Darurat Tinangkung</h3>
+                        <p class="text-xs text-slate-500">Siaga 24 Jam Wilayah Salakan & Sekitarnya</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('emergency-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 my-5">
+                <div class="p-3.5 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-sm text-slate-800">IGD RSUD Trikora Salakan</div>
+                        <div class="text-xs text-slate-500">Ambulans & Gawat Darurat Medis</div>
+                    </div>
+                    <a href="tel:119" class="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition">Hubungi 119</a>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-sm text-slate-800">Polsek Tinangkung</div>
+                        <div class="text-xs text-slate-500">Keamanan & Ketertiban Masyarakat</div>
+                    </div>
+                    <a href="tel:110" class="px-3.5 py-2 rounded-xl bg-mola-navy text-white text-xs font-bold hover:bg-mola-blue transition">Hubungi 110</a>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-sm text-slate-800">Lapor Camat</div>
+                        <div class="text-xs text-slate-500">Kantor Kecamatan Tinangkung</div>
+                    </div>
+                    <button onclick="copyText('081242451925', 'Nomor Posko Trantib')" class="px-3.5 py-2 rounded-xl bg-mola-gold text-mola-navy text-xs font-bold hover:bg-amber-400 transition cursor-pointer">Salin Nomor</button>
+                </div>
+            </div>
+
+            <button onclick="closeModal('emergency-modal')" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal autentikasi untuk portal petugas; dibuka lewat URL dengan hash #petugas. -->
+    <div id="staff-login-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100">
+            <div class="flex items-start gap-3 mb-5">
+                <span class="w-11 h-11 rounded-xl bg-blue-100 text-mola-navy flex items-center justify-center text-lg"><i class="fa-solid fa-user-shield"></i></span>
+                <div>
+                    <h3 class="font-display font-extrabold text-xl text-mola-navy">Portal Petugas Kecamatan</h3>
+                    <p class="text-xs text-slate-500 mt-1">Masuk untuk mengakses verifikasi dan tindak lanjut laporan.</p>
+                </div>
+            </div>
+            <form onsubmit="loginStaff(event)" class="space-y-4">
+                <div>
+                    <label for="staff-username" class="block text-sm font-bold text-slate-700 mb-1.5">Nama pengguna</label>
+                    <input id="staff-username" type="text" autocomplete="username" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                </div>
+                <div>
+                    <label for="staff-password" class="block text-sm font-bold text-slate-700 mb-1.5">Kata sandi</label>
+                    <input id="staff-password" type="password" autocomplete="current-password" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-mola-blue">
+                </div>
+                <p id="staff-login-error" class="hidden text-sm font-semibold text-red-600" role="alert">Nama pengguna atau kata sandi tidak sesuai.</p>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-mola-navy hover:bg-mola-blue text-white font-bold text-sm transition">Masuk sebagai Petugas</button>
+                    <button type="button" onclick="closeStaffLogin()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: LOGIKA APLIKASI, LOGO SVG KUSTOM, & PENYIMPANAN LOKAL     -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * 1. ILUSTRASI LOGO SVG KUSTOM MOLA TINANGKUNG
+         * Merepresentasikan seluruh elemen pada logo MOLA TINANGKUNG:
+         * - Lengkungan swoosh hijau & kuning di sisi kiri bawah
+         * - Smartphone biru tua dengan gelembung pesan & siluet 3 warga (hijau, biru, kuning)
+         * - Megafon biru-putih dengan corong kuning & 3 pancaran suara kuning
+         * - Gelombang sinyal Wi-Fi biru di atas huruf A
+         * - Teks "MOLA" dengan ikon gunung hijau & ombak biru di dalam huruf O
+         * - Banner hijau bertuliskan "TINANGKUNG"
+         * - Pita biru tua berbingkai kuning dengan tagline "Sampaikan Aspirasi, Wujudkan Solusi"
+         */
+        function getMolaLogoSVG(compact = false) {
+            if (compact) {
+                return `
+                <svg viewBox="0 0 220 200" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="navyGradC" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#0072CE"/>
+                            <stop offset="100%" stop-color="#0B3B8C"/>
+                        </linearGradient>
+                        <linearGradient id="greenGradC" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#16A34A"/>
+                            <stop offset="100%" stop-color="#0D8A38"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Swoosh Kiri -->
+                    <path d="M 35 60 C 5 95, 10 155, 55 175 C 25 145, 25 100, 48 68 Z" fill="#0D8A38"/>
+                    <path d="M 42 58 C 15 95, 18 150, 62 172 C 35 142, 33 98, 54 66 Z" fill="#FBBF24"/>
+                    <!-- Smartphone -->
+                    <g transform="rotate(-14 75 75)">
+                        <rect x="42" y="22" width="66" height="98" rx="12" fill="url(#navyGradC)" stroke="#0B3B8C" stroke-width="3"/>
+                        <rect x="49" y="34" width="52" height="74" rx="6" fill="#F8FAFC"/>
+                        <rect x="55" y="42" width="40" height="22" rx="6" fill="#0072CE"/>
+                        <line x1="61" y1="49" x2="87" y2="49" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="61" y1="56" x2="79" y2="56" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- 3 Siluet Warga -->
+                        <circle cx="62" cy="82" r="5" fill="#0D8A38"/>
+                        <path d="M54 98 C54 90, 70 90, 70 98 Z" fill="#0D8A38"/>
+                        <circle cx="88" cy="82" r="5" fill="#F59E0B"/>
+                        <path d="M80 98 C80 90, 96 90, 96 98 Z" fill="#F59E0B"/>
+                        <circle cx="75" cy="79" r="6.5" fill="#0072CE"/>
+                        <path d="M64 99 C64 89, 86 89, 86 99 Z" fill="#0072CE"/>
+                    </g>
+                    <!-- Megafon -->
+                    <g transform="rotate(-16 140 70)">
+                        <path d="M105 64 L145 45 L145 95 L105 78 Z" fill="#F8FAFC" stroke="#0B3B8C" stroke-width="3.5" stroke-linejoin="round"/>
+                        <rect x="92" y="61" width="15" height="20" rx="4" fill="#0072CE" stroke="#0B3B8C" stroke-width="3"/>
+                        <ellipse cx="146" cy="70" rx="9" ry="25" fill="#0B3B8C" stroke="#FFFFFF" stroke-width="2"/>
+                        <ellipse cx="147" cy="70" rx="5" ry="12" fill="#F59E0B"/>
+                    </g>
+                    <!-- Pancaran Suara Kuning -->
+                    <polygon points="164,45 182,30 188,39" fill="#FBBF24"/>
+                    <polygon points="168,58 192,52 193,63" fill="#F59E0B"/>
+                    <polygon points="167,71 190,77 186,87" fill="#FBBF24"/>
+                    <!-- Sinyal Wi-Fi -->
+                    <path d="M168 106 A 18 18 0 0 1 194 106" fill="none" stroke="#0072CE" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M162 98 A 26 26 0 0 1 200 98" fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+                    <!-- Teks MOLA -->
+                    <text x="110" y="142" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="38" fill="url(#navyGradC)" stroke="#FFFFFF" stroke-width="2" paint-order="stroke">MOLA</text>
+                    <!-- Banner TINANGKUNG -->
+                    <rect x="26" y="148" width="168" height="26" rx="13" fill="url(#greenGradC)" stroke="#0B3B8C" stroke-width="2"/>
+                    <text x="110" y="166" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="15" fill="#FFFFFF" letter-spacing="1.2">TINANGKUNG</text>
+                </svg>`;
+            }
+
+            return `
+            <svg viewBox="0 0 420 350" class="w-full h-auto drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#0072CE"/>
+                        <stop offset="100%" stop-color="#0B3B8C"/>
+                    </linearGradient>
+                    <linearGradient id="molaTextGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#0284C7"/>
+                        <stop offset="55%" stop-color="#0B3B8C"/>
+                        <stop offset="100%" stop-color="#072761"/>
+                    </linearGradient>
+                    <linearGradient id="greenBannerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0D8A38"/>
+                        <stop offset="50%" stop-color="#16A34A"/>
+                        <stop offset="100%" stop-color="#0D8A38"/>
+                    </linearGradient>
+                    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#FDE047"/>
+                        <stop offset="100%" stop-color="#F59E0B"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Swoosh Dinamis Hijau, Kuning & Biru di Sisi Kiri dan Bawah -->
+                <path d="M 78 105 C 12 150, 12 230, 82 260 C 35 220, 38 155, 86 115 Z" fill="#0D8A38"/>
+                <path d="M 84 108 C 22 152, 24 226, 94 256 C 48 215, 50 154, 92 118 Z" fill="#FBBF24"/>
+                <path d="M 110 296 C 175 322, 255 318, 325 292 C 255 308, 180 310, 110 296 Z" fill="#0072CE"/>
+                <path d="M 130 293 C 190 312, 260 308, 320 288 C 260 300, 195 302, 130 293 Z" fill="#0D8A38"/>
+
+                <!-- Smartphone Miring ke Kiri -->
+                <g transform="rotate(-15 140 120)">
+                    <!-- Bodi Smartphone -->
+                    <rect x="78" y="34" width="128" height="178" rx="22" fill="url(#navyGrad)" stroke="#072761" stroke-width="4"/>
+                    <rect x="83" y="39" width="118" height="168" rx="18" fill="none" stroke="#38BDF8" stroke-width="2"/>
+                    <!-- Layar Putih -->
+                    <rect x="92" y="56" width="100" height="134" rx="10" fill="#FFFFFF"/>
+                    <!-- Speaker & Kamera Depan -->
+                    <rect x="128" y="44" width="26" height="4" rx="2" fill="#94A3B8"/>
+                    <circle cx="163" cy="46" r="3" fill="#FFFFFF"/>
+                    
+                    <!-- Gelembung Pesan Aspirasi -->
+                    <rect x="104" y="70" width="76" height="42" rx="12" fill="#0072CE"/>
+                    <polygon points="118,111 130,111 120,124" fill="#0072CE"/>
+                    <line x1="115" y1="84" x2="167" y2="84" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="115" y1="96" x2="150" y2="96" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+
+                    <!-- 3 Siluet Warga (Hijau, Biru, Kuning) -->
+                    <!-- Warga Kiri (Hijau) -->
+                    <circle cx="115" cy="144" r="9" fill="#0D8A38"/>
+                    <path d="M 100 174 C 100 158, 130 158, 130 174 Z" fill="#0D8A38"/>
+                    <!-- Warga Kanan (Kuning) -->
+                    <circle cx="168" cy="144" r="9" fill="#F59E0B"/>
+                    <path d="M 153 174 C 153 158, 183 158, 183 174 Z" fill="#F59E0B"/>
+                    <!-- Warga Tengah (Biru Utama) -->
+                    <circle cx="141" cy="138" r="12" fill="#0072CE" stroke="#FFFFFF" stroke-width="2"/>
+                    <path d="M 120 176 C 120 154, 162 154, 162 176 Z" fill="#0072CE" stroke="#FFFFFF" stroke-width="2"/>
+                </g>
+
+                <!-- Megafon Biru-Putih dengan Corong Kuning -->
+                <g transform="rotate(-17 245 115)">
+                    <!-- Gagang Megafon -->
+                    <path d="M 192 128 L 198 168 L 216 168 L 210 128 Z" fill="url(#navyGrad)" stroke="#072761" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- Pangkal Biru -->
+                    <rect x="172" y="96" width="34" height="36" rx="8" fill="#0072CE" stroke="#072761" stroke-width="3.5"/>
+                    <!-- Badan Kerucut Putih -->
+                    <path d="M 206 96 L 266 64 L 266 164 L 206 132 Z" fill="#F8FAFC" stroke="#072761" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 206 118 L 266 136 L 266 164 L 206 132 Z" fill="#CBD5E1"/>
+                    <!-- Bingkai Depan Corong -->
+                    <ellipse cx="268" cy="114" rx="18" ry="50" fill="#0B3B8C" stroke="#072761" stroke-width="4"/>
+                    <ellipse cx="268" cy="114" rx="14" ry="44" fill="none" stroke="#38BDF8" stroke-width="2.5"/>
+                    <!-- Elemen Corong Dalam Kuning -->
+                    <path d="M 256 102 L 274 98 L 274 130 L 256 126 Z" fill="url(#goldGrad)" stroke="#072761" stroke-width="2"/>
+                    <ellipse cx="274" cy="114" rx="5" ry="16" fill="#FDE047" stroke="#FFFFFF" stroke-width="1.5"/>
+                </g>
+
+                <!-- 3 Pancaran Suara Kuning dari Megafon -->
+                <g class="animate-wave">
+                    <polygon points="296,74 328,44 338,59" fill="url(#goldGrad)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                    <polygon points="304,95 348,82 350,101" fill="url(#goldGrad)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                    <polygon points="303,115 346,125 339,143" fill="url(#goldGrad)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Gelombang Sinyal Wi-Fi Biru di Atas Huruf A -->
+                <g class="animate-wave">
+                    <circle cx="342" cy="182" r="6" fill="#0B3B8C"/>
+                    <path d="M 326 171 A 22 22 0 0 1 362 174" fill="none" stroke="#0072CE" stroke-width="5.5" stroke-linecap="round"/>
+                    <path d="M 318 160 A 34 34 0 0 1 372 165" fill="none" stroke="#0284C7" stroke-width="5.5" stroke-linecap="round"/>
+                    <path d="M 310 149 A 46 46 0 0 1 382 155" fill="none" stroke="#38BDF8" stroke-width="5.5" stroke-linecap="round"/>
+                </g>
+
+                <!-- Teks Utama "MOLA" dengan Outline Putih & Biru Tua -->
+                <g>
+                    <!-- Huruf M -->
+                    <text x="115" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#FFFFFF" stroke-width="7" paint-order="stroke">M</text>
+                    <text x="115" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#072761" stroke-width="2" paint-order="stroke">M</text>
+
+                    <!-- Huruf O Kustom dengan Ikon Gunung Hijau & Ombak Biru di Dalamnya -->
+                    <circle cx="185" cy="206" r="28" fill="#FFFFFF" stroke="#072761" stroke-width="3"/>
+                    <circle cx="185" cy="206" r="22" fill="none" stroke="url(#molaTextGrad)" stroke-width="11"/>
+                    <!-- Gunung Hijau & Ombak Biru di Tengah Huruf O -->
+                    <clipPath id="oInnerClip">
+                        <circle cx="185" cy="206" r="16.5"/>
+                    </clipPath>
+                    <g clip-path="url(#oInnerClip)">
+                        <rect x="165" y="188" width="40" height="36" fill="#F0F9FF"/>
+                        <!-- Gunung Tinangkung -->
+                        <path d="M 166 210 L 178 199 L 184 202 L 192 193 L 204 210 Z" fill="#0D8A38"/>
+                        <!-- Ombak Laut Banggai Kepulauan -->
+                        <path d="M 166 212 Q 176 209, 185 212 T 204 212 L 204 224 L 166 224 Z" fill="#0072CE"/>
+                        <path d="M 168 217 Q 178 215, 187 217 T 202 217" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Huruf L -->
+                    <text x="246" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#FFFFFF" stroke-width="7" paint-order="stroke">L</text>
+                    <text x="246" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#072761" stroke-width="2" paint-order="stroke">L</text>
+
+                    <!-- Huruf A -->
+                    <text x="310" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#FFFFFF" stroke-width="7" paint-order="stroke">A</text>
+                    <text x="310" y="230" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="68" fill="url(#molaTextGrad)" stroke="#072761" stroke-width="2" paint-order="stroke">A</text>
+                </g>
+
+                <!-- Banner Hijau "TINANGKUNG" -->
+                <rect x="64" y="238" width="292" height="40" rx="20" fill="url(#greenBannerGrad)" stroke="#FFFFFF" stroke-width="4"/>
+                <rect x="64" y="238" width="292" height="40" rx="20" fill="none" stroke="#072761" stroke-width="2"/>
+                <text x="210" y="265" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-style="italic" font-size="23" fill="#FFFFFF" letter-spacing="2">TINANGKUNG</text>
+
+                <!-- Pita Biru Tua Berbingkai Kuning: "Sampaikan Aspirasi, Wujudkan Solusi" -->
+                <rect x="92" y="281" width="236" height="25" rx="12.5" fill="#0B3B8C" stroke="#FBBF24" stroke-width="3"/>
+                <text x="210" y="297" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" font-style="italic" font-size="11.2" fill="#FFFFFF">Sampaikan Aspirasi, Wujudkan Solusi</text>
+            </svg>`;
+        }
+
+        // Render Logo pada Navbar, Hero, dan Footer
+        function renderAllLogos(customImageDataUrl = null) {
+            const navWrapper = document.getElementById('navbar-logo-wrapper');
+            const heroWrapper = document.getElementById('hero-logo-container');
+            const footerWrapper = document.getElementById('footer-logo-mini');
+            const resetBtn = document.getElementById('btn-reset-logo');
+
+            if (customImageDataUrl) {
+                navWrapper.innerHTML = `<img src="${customImageDataUrl}" alt="Logo MOLA Tinangkung" class="w-full h-full object-contain rounded-xl">`;
+                heroWrapper.innerHTML = `<img src="${customImageDataUrl}" alt="Logo Resmi MOLA Tinangkung" class="w-full max-h-72 object-contain mx-auto rounded-2xl">`;
+                footerWrapper.innerHTML = `<img src="${customImageDataUrl}" alt="Logo MOLA" class="w-full h-full object-contain">`;
+                resetBtn.classList.remove('hidden');
+            } else {
+                navWrapper.innerHTML = getMolaLogoSVG(true);
+                heroWrapper.innerHTML = getMolaLogoSVG(false);
+                footerWrapper.innerHTML = getMolaLogoSVG(true);
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        // Handler unggah file gambar logo asli dari perangkat pengguna
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                try {
+                    localStorage.setItem('mola_custom_logo', dataUrl);
+                } catch (err) {
+                    console.warn('Ukuran gambar terlalu besar untuk localStorage, hanya ditampilkan sesi ini.');
+                }
+                renderAllLogos(dataUrl);
+                showToast('Berhasil menampilkan file gambar logo MOLA Tinangkung!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetToSvgLogo() {
+            localStorage.removeItem('mola_custom_logo');
+            document.getElementById('upload-custom-logo').value = '';
+            renderAllLogos(null);
+            showToast('Kembali menggunakan ilustrasi logo vektor MOLA Tinangkung.', 'info');
+        }
+
+        /**
+         * 2. DATA AWAL & STATE MANAGEMENT (LOCALSTORAGE)
+         */
+        const STORAGE_KEY = 'mola_tinangkung_reports_v1';
+        // Kredensial demo UI saja. Untuk keamanan produksi, validasi wajib dipindah ke backend.
+        const STAFF_USERNAME = 'petugas';
+        const STAFF_PASSWORD = 'Tinangkung#2026';
+        let isAdminMode = false;
+        let lastCreatedTicket = '';
+        let currentPhotoFileName = '';
+
+        // Data sampel realistis untuk Kecamatan Tinangkung, Banggai Kepulauan
+        const defaultReports = [
+            {
+                id: 'MOLA-2026-1001',
+                type: 'Pengaduan Layanan',
+                category: 'Infrastruktur & Jalan',
+                village: 'Kelurahan Salakan',
+                specificLocation: 'Jl. Trans Peling dekat Pertigaan Pasar Salakan',
+                title: 'Penerangan Jalan Umum (PJU) Padam di Ruas Jalan Utama',
+                description: 'Sudah 4 hari ini 3 titik lampu jalan utama dari arah Pasar Salakan menuju kompleks perkantoran padam total pada malam hari sehingga rawan bagi pengendara motor.',
+                reporterName: 'Rahmat Hidayat',
+                isAnonymous: false,
+                whatsapp: '081341229901',
+                photoName: 'lampujalan_salakan.jpg',
+                status: 'Selesai',
+                upvotes: 28,
+                upvotedByMe: false,
+                createdAt: '2026-12-03 09:15 WITA',
+                timeline: [
+                    { step: 'Diterima', time: '03 Des 2026, 09:15', note: 'Laporan masuk ke sistem MOLA Tinangkung.' },
+                    { step: 'Diverifikasi Kecamatan', time: '03 Des 2026, 10:30', note: 'Terverifikasi oleh Kasi Pelayanan Umum Kec. Tinangkung.' },
+                    { step: 'Diteruskan ke Instansi Terkait', time: '04 Des 2026, 08:45', note: 'Dikoordinasikan dengan Dinas Perhubungan & Lurah Salakan.' },
+                    { step: 'Dalam Pengerjaan', time: '05 Des 2026, 14:00', note: 'Teknisi kelistrikan melakukan penggantian MCB dan bohlam LED.' },
+                    { step: 'Selesai & Solusi Terwujud', time: '06 Des 2026, 17:20', note: 'Seluruh 3 titik PJU telah menyala normal kembali.' }
+                ],
+                officialResponse: 'Terima kasih atas kepedulian Bapak Rahmat. Tim teknis bersama Kelurahan Salakan telah memperbaiki jaringan kabel dan mengganti lampu PJU yang rusak. Kini jalan sudah terang kembali.'
+            },
+
+
+
+        ];
+
+        // Memuat data dari localStorage atau inisialisasi data awal
+        function getReports() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultReports));
+                return defaultReports;
+            }
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                return defaultReports;
+            }
+        }
+
+        function saveReports(reports) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+            updateDashboardStats();
+            renderReportsFeed();
+        }
+
+        /**
+         * 3. FORMULIR PENGIRIMAN LAPORAN & PEMBUATAN NOMOR TIKET UNIK
+         */
+        function toggleAnonymousInput() {
+            const isAnon = document.getElementById('isAnonymous').checked;
+            const nameInput = document.getElementById('reporterName');
+            if (isAnon) {
+                nameInput.value = 'Warga Anonim';
+                nameInput.setAttribute('readonly', true);
+                nameInput.classList.add('bg-slate-100', 'text-slate-500');
+            } else {
+                nameInput.value = '';
+                nameInput.removeAttribute('readonly');
+                nameInput.classList.remove('bg-slate-100', 'text-slate-500');
+            }
+        }
+
+        function previewEvidencePhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            currentPhotoFileName = file.name;
+            document.getElementById('photo-label-text').textContent = file.name;
+            document.getElementById('photo-preview-badge').classList.remove('hidden');
+        }
+
+        function clearEvidencePhoto() {
+            currentPhotoFileName = '';
+            document.getElementById('photoEvidence').value = '';
+            document.getElementById('photo-label-text').textContent = 'Pilih Foto Lapangan';
+            document.getElementById('photo-preview-badge').classList.add('hidden');
+        }
+
+        function generateUniqueTicket() {
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            return `MOLA-2026-${randomNum}`;
+        }
+
+        function formatNowWITA() {
+            const now = new Date();
+            const options = { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return now.toLocaleDateString('id-ID', options).replace('.', ':') + ' WITA';
+        }
+
+        function submitReport(event) {
+            event.preventDefault();
+
+            const reportType = document.querySelector('input[name="reportType"]:checked').value;
+            const category = document.getElementById('category').value;
+            const village = document.getElementById('village').value;
+            const title = document.getElementById('title').value.trim();
+            const specificLocation = document.getElementById('specificLocation').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const isAnonymous = document.getElementById('isAnonymous').checked;
+            const reporterName = isAnonymous ? 'Warga Anonim' : document.getElementById('reporterName').value.trim();
+            const whatsapp = document.getElementById('whatsapp').value.trim();
+
+            const ticketId = generateUniqueTicket();
+            const timestamp = formatNowWITA();
+
+            const newReport = {
+                id: ticketId,
+                type: reportType,
+                category: category,
+                village: village,
+                specificLocation: specificLocation,
+                title: title,
+                description: description,
+                reporterName: reporterName || 'Warga Tinangkung',
+                isAnonymous: isAnonymous,
+                whatsapp: whatsapp,
+                photoName: currentPhotoFileName,
+                status: 'Diterima',
+                upvotes: 1,
+                upvotedByMe: true,
+                createdAt: timestamp,
+                timeline: [
+                    { step: 'Diterima', time: timestamp, note: 'Laporan resmi diterima oleh sistem MOLA Tinangkung dan menunggu verifikasi petugas.' }
+                ],
+                officialResponse: ''
+            };
+
+            const reports = getReports();
+            reports.unshift(newReport);
+            saveReports(reports);
+
+            // Reset formulir
+            document.getElementById('aspirasi-form').reset();
+            toggleAnonymousInput();
+            clearEvidencePhoto();
+
+            // Tampilkan Modal Sukses Tiket
+            lastCreatedTicket = ticketId;
+            document.getElementById('modal-ticket-number').textContent = ticketId;
+            openModal('ticket-success-modal');
+        }
+
+        function copyTicketNumber() {
+            copyText(lastCreatedTicket, 'Nomor Tiket');
+        }
+
+        function viewReportDetailByLastTicket() {
+            if (lastCreatedTicket) {
+                openReportDetail(lastCreatedTicket);
+            }
+        }
+
+        /**
+         * 4. PELACAKAN TIKET & FEED ASPIRASI PUBLIK
+         */
+        function quickTrackTicket(event) {
+            event.preventDefault();
+            const query = document.getElementById('hero-ticket-input').value.trim().toUpperCase();
+            if (!query) {
+                showToast('Silakan masukkan Nomor Tiket terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const reports = getReports();
+            const found = reports.find(r => r.id.toUpperCase() === query);
+
+            if (found) {
+                openReportDetail(found.id);
+            } else {
+                // Jika tidak persis sama, arahkan ke feed dan isi kotak pencarian
+                document.getElementById('search-feed-input').value = query;
+                renderReportsFeed();
+                document.getElementById('lacak-aspirasi').scrollIntoView({ behavior: 'smooth' });
+                showToast(`Menampilkan hasil pencarian untuk "${query}"`, 'info');
+            }
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'Selesai') {
+                return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 text-mola-green text-xs font-extrabold"><i class="fa-solid fa-circle-check"></i> Selesai</span>`;
+            }
+            if (status === 'Diproses') {
+                return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold"><i class="fa-solid fa-spinner fa-spin"></i> Diproses</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-mola-blue text-xs font-extrabold"><i class="fa-solid fa-clock"></i> Diterima</span>`;
+        }
+
+        function getTypeBadge(type) {
+            if (type === 'Pengaduan Layanan') return `<span class="text-[11px] font-bold text-red-600 bg-red-50 px-2.5 py-0.5 rounded-md border border-red-100">${type}</span>`;
+            if (type === 'Aspirasi Pembangunan') return `<span class="text-[11px] font-bold text-mola-green bg-green-50 px-2.5 py-0.5 rounded-md border border-green-100">${type}</span>`;
+            if (type === 'Apresiasi') return `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-100">${type}</span>`;
+            return `<span class="text-[11px] font-bold text-mola-blue bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-100">${type}</span>`;
+        }
+
+        function renderReportsFeed() {
+            const container = document.getElementById('reports-feed-container');
+            const search = document.getElementById('search-feed-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const villageFilter = document.getElementById('filter-village').value;
+            const categoryFilter = document.getElementById('filter-category').value;
+
+            const reports = getReports();
+            const filtered = reports.filter(item => {
+                const matchSearch = !search || 
+                    item.id.toLowerCase().includes(search) || 
+                    item.title.toLowerCase().includes(search) || 
+                    item.village.toLowerCase().includes(search) ||
+                    item.description.toLowerCase().includes(search);
+                const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+                const matchVillage = villageFilter === 'ALL' || item.village === villageFilter;
+                const matchCategory = categoryFilter === 'ALL' || item.category === categoryFilter;
+                return matchSearch && matchStatus && matchVillage && matchCategory;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-slate-200">
+                    <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h3 class="font-display font-bold text-lg text-mola-navy mb-1">Tidak Ada Laporan Ditemukan</h3>
+                    <p class="text-sm text-slate-500 mb-4">Coba ubah kata kunci pencarian atau atur ulang filter wilayah dan kategori.</p>
+                    <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-mola-blue text-white text-xs font-bold cursor-pointer">Tampilkan Semua Laporan</button>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(report => `
+                <article class="bg-white rounded-3xl p-6 border ${isAdminMode ? 'border-mola-blue/60 ring-2 ring-blue-100' : 'border-slate-200/90'} shadow-sm hover:shadow-soft transition flex flex-col justify-between">
+                    <div>
+                        <!-- Header Kartu: Nomor Tiket & Status -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-mola-navy">${report.id}</span>
+                                ${getTypeBadge(report.type)}
+                            </div>
+                            ${getStatusBadge(report.status)}
+                        </div>
+
+                        <!-- Judul & Uraian -->
+                        <h3 onclick="openReportDetail('${report.id}')" class="font-display font-bold text-lg text-mola-navy hover:text-mola-blue transition cursor-pointer mb-2 line-clamp-2">
+                            ${escapeHTML(report.title)}
+                        </h3>
+                        <p class="text-sm text-slate-600 line-clamp-3 mb-4 leading-relaxed">
+                            ${escapeHTML(report.description)}
+                        </p>
+
+                        <!-- Metadata Desa & Kategori -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 mb-4">
+                            <span class="font-semibold text-mola-green"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHTML(report.village)}</span>
+                            <span><i class="fa-solid fa-tag mr-1 text-mola-blue"></i>${escapeHTML(report.category)}</span>
+                            <span><i class="fa-regular fa-clock mr-1"></i>${report.createdAt}</span>
+                        </div>
+
+                        <!-- Cuplikan Tanggapan Resmi Jika Ada -->
+                        ${report.officialResponse ? `
+                        <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 mb-4">
+                            <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-mola-navy mb-1">
+                                <i class="fa-solid fa-circle-check text-mola-green"></i>
+                                <span>Tanggapan Resmi Kecamatan Tinangkung:</span>
+                            </div>
+                            <p class="text-xs text-slate-700 line-clamp-2">${escapeHTML(report.officialResponse)}</p>
+                        </div>` : ''}
+                    </div>
+
+                    <!-- Footer Kartu: Dukungan & Tombol Detail/Tindak Lanjut -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="toggleUpvote('${report.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${report.upvotedByMe ? 'bg-blue-100 text-mola-navy' : 'bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-mola-blue'}">
+                            <i class="fa-solid fa-thumbs-up"></i>
+                            <span>Dukung (${report.upvotes})</span>
+                        </button>
+
+                        <button onclick="openReportDetail('${report.id}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${isAdminMode ? 'bg-mola-gold text-mola-navy hover:bg-amber-400' : 'bg-mola-navy text-white hover:bg-mola-blue'}">
+                            <i class="fa-solid ${isAdminMode ? 'fa-pen-to-square' : 'fa-timeline'}"></i>
+                            <span>${isAdminMode ? 'Tindak Lanjuti' : 'Lacak Progres'}</span>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function resetFilters() {
+            document.getElementById('search-feed-input').value = '';
+            document.getElementById('filter-status').value = 'ALL';
+            document.getElementById('filter-village').value = 'ALL';
+            document.getElementById('filter-category').value = 'ALL';
+            renderReportsFeed();
+        }
+
+        function toggleUpvote(reportId) {
+            const reports = getReports();
+            const index = reports.findIndex(r => r.id === reportId);
+            if (index === -1) return;
+
+            if (reports[index].upvotedByMe) {
+                reports[index].upvotes = Math.max(0, reports[index].upvotes - 1);
+                reports[index].upvotedByMe = false;
+            } else {
+                reports[index].upvotes += 1;
+                reports[index].upvotedByMe = true;
+                showToast('Dukungan Anda tercatat untuk memperkuat prioritas aspirasi ini!', 'success');
+            }
+            saveReports(reports);
+        }
+
+        /**
+         * 5. MODAL DETAIL TIKET, TIMELINE & MODE PETUGAS KECAMATAN
+         */
+        function openReportDetail(reportId) {
+            const reports = getReports();
+            const report = reports.find(r => r.id === reportId);
+            if (!report) return;
+
+            const container = document.getElementById('report-detail-content');
+            
+            // Render Timeline Step
+            const timelineHTML = report.timeline.map((item, idx) => {
+                const isLast = idx === report.timeline.length - 1;
+                return `
+                <div class="relative pl-7 pb-5 ${isLast ? '' : 'border-l-2 border-mola-blue/30'} ml-2.5">
+                    <span class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ${isLast ? 'bg-mola-green ring-4 ring-green-100' : 'bg-mola-blue'}"></span>
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <span class="font-bold text-xs sm:text-sm text-mola-navy">${escapeHTML(item.step)}</span>
+                        <span class="text-[11px] font-medium text-slate-400">${escapeHTML(item.time)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5">${escapeHTML(item.note)}</p>
+                </div>`;
+            }).join('');
+
+            // Panel Khusus Petugas Kecamatan (Muncul jika Mode Petugas Aktif)
+            const adminPanelHTML = isAdminMode ? `
+                <div class="mt-6 p-5 rounded-2xl bg-amber-50 border-2 border-mola-gold">
+                    <div class="flex items-center gap-2 text-mola-navy font-display font-extrabold text-sm mb-3">
+                        <i class="fa-solid fa-user-shield text-mola-gold text-base"></i>
+                        <span>PANEL TINDAK LANJUT PETUGAS KECAMATAN TINANGKUNG</span>
+                    </div>
+                    <form onsubmit="handleAdminUpdate(event, '${report.id}')" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Perbarui Status Tiket</label>
+                                <select id="admin-new-status" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-mola-navy">
+                                    <option value="Diterima" ${report.status === 'Diterima' ? 'selected' : ''}>Diterima (Menunggu Verifikasi)</option>
+                                    <option value="Diproses" ${report.status === 'Diproses' ? 'selected' : ''}>Diproses (Koordinasi Desa/Instansi)</option>
+                                    <option value="Selesai" ${report.status === 'Selesai' ? 'selected' : ''}>Selesai & Solusi Terwujud</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Tahapan Progres Timeline</label>
+                                <select id="admin-timeline-stage" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">
+                                    <option value="Diverifikasi Kecamatan">Diverifikasi Kecamatan</option>
+                                    <option value="Diteruskan ke Instansi/Desa Terkait">Diteruskan ke Instansi/Desa Terkait</option>
+                                    <option value="Dalam Pengerjaan">Dalam Pengerjaan Lapangan</option>
+                                    <option value="Selesai & Solusi Terwujud">Selesai & Solusi Terwujud</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggapan / Solusi Resmi Pemerintah Kecamatan</label>
+                            <textarea id="admin-official-reply" rows="3" required placeholder="Tuliskan langkah penyelesaian atau informasi resmi untuk warga..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-800">${escapeHTML(report.officialResponse || '')}</textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-mola-navy hover:bg-mola-blue text-white font-bold text-xs transition cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan & Publikasikan Tindak Lanjut
+                        </button>
+                    </form>
+                </div>
+            ` : '';
+
+            container.innerHTML = `
+                <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-50 text-mola-navy">${report.id}</span>
+                            ${getStatusBadge(report.status)}
+                            ${getTypeBadge(report.type)}
+                        </div>
+                        <h3 class="font-display font-extrabold text-xl text-mola-navy">${escapeHTML(report.title)}</h3>
+                    </div>
+                    <button onclick="closeModal('report-detail-modal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center flex-shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4 p-3.5 rounded-2xl bg-slate-50 text-xs">
+                    <div>
+                        <span class="text-slate-400 block">Wilayah</span>
+                        <span class="font-bold text-mola-green">${escapeHTML(report.village)}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Kategori</span>
+                        <span class="font-bold text-slate-800">${escapeHTML(report.category)}</span>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <span class="text-slate-400 block">Pelapor</span>
+                        <span class="font-bold text-slate-800">${escapeHTML(report.reporterName)}</span>
+                    </div>
+                    <div class="col-span-2 sm:col-span-3 pt-2 border-t border-slate-200/70">
+                        <span class="text-slate-400 block">Lokasi Spesifik</span>
+                        <span class="font-semibold text-slate-700">${escapeHTML(report.specificLocation)}</span>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Uraian Laporan</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed bg-white p-4 rounded-2xl border border-slate-200/80">${escapeHTML(report.description)}</p>
+                    ${report.photoName ? `
+                    <div class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-600">
+                        <i class="fa-solid fa-paperclip text-mola-blue"></i>
+                        <span>Lampiran Bukti: ${escapeHTML(report.photoName)}</span>
+                    </div>` : ''}
+                </div>
+
+                ${report.officialResponse ? `
+                <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-green-50 border border-blue-200/80">
+                    <div class="flex items-center gap-2 font-display font-bold text-xs text-mola-navy mb-1">
+                        <i class="fa-solid fa-building-shield text-mola-blue"></i>
+                        <span>Tanggapan & Solusi Resmi Kecamatan Tinangkung</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${escapeHTML(report.officialResponse)}</p>
+                </div>` : ''}
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Jejak Progres Penanganan (Timeline)</h4>
+                    <div class="pt-1">
+                        ${timelineHTML}
+                    </div>
+                </div>
+
+                ${adminPanelHTML}
+            `;
+
+            openModal('report-detail-modal');
+        }
+
+        function handleAdminUpdate(event, reportId) {
+            event.preventDefault();
+            const newStatus = document.getElementById('admin-new-status').value;
+            const stage = document.getElementById('admin-timeline-stage').value;
+            const reply = document.getElementById('admin-official-reply').value.trim();
+
+            const reports = getReports();
+            const index = reports.findIndex(r => r.id === reportId);
+            if (index === -1) return;
+
+            reports[index].status = newStatus;
+            reports[index].officialResponse = reply;
+            reports[index].timeline.push({
+                step: stage,
+                time: formatNowWITA(),
+                note: reply
+            });
+
+            saveReports(reports);
+            openReportDetail(reportId);
+            showToast(`Tiket ${reportId} berhasil diperbarui menjadi "${newStatus}"!`, 'success');
+        }
+
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                logoutAdminMode();
+                return;
+            }
+            document.getElementById('staff-login-error').classList.add('hidden');
+            openModal('staff-login-modal');
+        }
+
+        function loginStaff(event) {
+            event.preventDefault();
+            const username = document.getElementById('staff-username').value.trim();
+            const password = document.getElementById('staff-password').value;
+            if (username !== STAFF_USERNAME || password !== STAFF_PASSWORD) {
+                document.getElementById('staff-login-error').classList.remove('hidden');
+                return;
+            }
+
+            isAdminMode = true;
+            document.getElementById('admin-banner').classList.remove('hidden');
+            closeModal('staff-login-modal');
+            document.getElementById('staff-login-error').classList.add('hidden');
+            renderReportsFeed();
+            showToast('Mode Petugas Kecamatan Tinangkung diaktifkan.', 'success');
+        }
+
+        function closeStaffLogin() {
+            closeModal('staff-login-modal');
+            document.getElementById('staff-login-error').classList.add('hidden');
+            document.getElementById('staff-username').value = '';
+            document.getElementById('staff-password').value = '';
+            if (window.location.hash === '#petugas') {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
+
+        function logoutAdminMode() {
+            isAdminMode = false;
+            document.getElementById('admin-banner').classList.add('hidden');
+            renderReportsFeed();
+            showToast('Sesi petugas berakhir. Tampilan warga dipulihkan.', 'info');
+        }
+
+        /**
+         * 6. DASHBOARD STATISTIK DINAMIS
+         */
+        function updateDashboardStats() {
+            const reports = getReports();
+            const total = reports.length;
+            const done = reports.filter(r => r.status === 'Selesai').length;
+            const process = reports.filter(r => r.status === 'Diproses' || r.status === 'Diterima').length;
+            const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+
+            // Update Angka Hero & Statistik
+            document.getElementById('hero-stat-total').textContent = total;
+            document.getElementById('hero-stat-done').textContent = done;
+            document.getElementById('stat-total-count').textContent = total;
+            document.getElementById('stat-process-count').textContent = process;
+            document.getElementById('stat-done-count').textContent = done;
+            document.getElementById('stat-rate-percent').textContent = `${rate}%`;
+
+            // Hitung Distribusi Kategori
+            const categories = [
+                { name: 'Infrastruktur & Jalan', color: 'bg-mola-blue' },
+                { name: 'Administrasi Kependudukan', color: 'bg-mola-navy' },
+                { name: 'Pertanian & Kelautan', color: 'bg-mola-green' },
+                { name: 'Kebersihan & Lingkungan', color: 'bg-emerald-500' },
+                { name: 'Kesehatan & Posyandu', color: 'bg-mola-gold' },
+                { name: 'Pendidikan', color: 'bg-sky-500' },
+                { name: 'Keamanan & Ketertiban', color: 'bg-indigo-600' }
+            ];
+
+            const chartContainer = document.getElementById('category-chart-container');
+            chartContainer.innerHTML = categories.map(cat => {
+                const count = reports.filter(r => r.category === cat.name).length;
+                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                return `
+                <div>
+                    <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1.5">
+                        <span class="text-slate-700">${cat.name}</span>
+                        <span class="text-mola-navy font-bold">${count} Laporan (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${cat.color} rounded-full transition-all duration-700" style="width: ${Math.max(pct, count > 0 ? 6 : 0)}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /**
+         * 7. HELPER NAVIGASI, MODAL, CLIPBOARD & TOAST NOTIFICATION
+         */
+        function prefillInquiry(type, category, titleText) {
+            const radios = document.querySelectorAll('input[name="reportType"]');
+            radios.forEach(r => {
+                if (r.value === type) r.checked = true;
+            });
+            document.getElementById('category').value = category;
+            document.getElementById('title').value = titleText;
+            document.getElementById('buat-laporan').scrollIntoView({ behavior: 'smooth' });
+            showToast('Formulir telah disesuaikan dengan layanan yang Anda pilih.', 'info');
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-menu-icon');
+            menu.classList.toggle('hidden');
+            if (menu.classList.contains('hidden')) {
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            } else {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-xmark');
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openEmergencyModal() {
+            openModal('emergency-modal');
+        }
+
+        function copyText(text, label = 'Teks') {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`${label} (${text}) berhasil disalin!`, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-mola-navy text-white';
+            let iconClass = 'fa-circle-info text-mola-sky';
+            if (type === 'success') {
+                bgClass = 'bg-mola-green text-white';
+                iconClass = 'fa-circle-check text-mola-yellow';
+            } else if (type === 'warning') {
+                bgClass = 'bg-amber-600 text-white';
+                iconClass = 'fa-triangle-exclamation text-white';
+            }
+
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs sm:text-sm font-semibold pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass} text-base"></i><span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Inisialisasi Aplikasi saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedLogo = localStorage.getItem('mola_custom_logo');
+            renderAllLogos(savedLogo || null);
+            updateDashboardStats();
+            renderReportsFeed();
+            if (window.location.hash === '#petugas') {
+                toggleAdminMode();
+            }
+        });
+    </script>
+</body>
+</html>

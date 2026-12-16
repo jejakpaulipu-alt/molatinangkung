@@ -1185,7 +1185,7 @@
          */
         // URL Web App Google Apps Script. Isi setelah Apps Script di-deploy sebagai Web App.
         // Contoh: https://script.google.com/macros/s/AKfycb.../exec
-        const DRIVE_UPLOAD_WEB_APP_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT';
+        const DRIVE_UPLOAD_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxCVm51kaTSd3waXA1ZTxcyxc7FYNwafLXJJ5FmusfxjYiBGcRoP4b0pFZChdz7MuwY/exec';
 
         const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // Batas aman per lampiran: 10 MB
 
@@ -1260,7 +1260,7 @@
         async function uploadAttachmentToDrive(file, ticketId) {
             if (!file) return null;
 
-            if (!DRIVE_UPLOAD_WEB_APP_URL || DRIVE_UPLOAD_WEB_APP_URL.includes('GANTI_DENGAN_URL')) {
+            if (!DRIVE_UPLOAD_WEB_APP_URL || DRIVE_UPLOAD_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbxCVm51kaTSd3waXA1ZTxcyxc7FYNwafLXJJ5FmusfxjYiBGcRoP4b0pFZChdz7MuwY/exec')) {
                 throw new Error('URL Google Apps Script belum dikonfigurasi oleh administrator.');
             }
 

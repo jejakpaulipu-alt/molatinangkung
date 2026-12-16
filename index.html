@@ -1939,7 +1939,7 @@
     <script type="module">
       import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
       import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-      import { getFirestore, collection, doc, onSnapshot, writeBatch, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+      import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
       const firebaseConfig = {
         apiKey: 'AIzaSyAFaAwbw5j8TX43_Q7R6OQD2h7bRqhi8_A',
@@ -1998,36 +1998,67 @@
         saveReports: async (reports, previous) => {
           const user = auth.currentUser;
           if (!user) throw new Error('Pengguna belum terautentikasi.');
-          const oldMap = new Map((lastSnapshot || []).map(x => [x.id, x]));
+
+          // Gunakan keadaan dokumen aktual di Firestore, bukan cache listener.
+          // Cache dapat tertinggal sehingga dokumen yang sudah terhapus dianggap masih ada.
           const newMap = new Map(reports.map(x => [x.id, x]));
           const batch = writeBatch(db);
+
           for (const report of reports) {
-            const old = oldMap.get(report.id);
             const ref = doc(db, 'reports', report.id);
-            if (!old) {
+            const actualSnapshot = await getDoc(ref);
+
+            if (!actualSnapshot.exists()) {
+              // Dokumen benar-benar belum ada: buat dengan set(), bukan update().
               batch.set(ref, publicReport(report, user.uid));
-              if (report.whatsapp) batch.set(doc(db, 'reportPrivate', report.id), { ownerUid: user.uid, whatsapp: report.whatsapp, createdAt: report.createdAt });
-            } else if (user.isAnonymous) {
-              if (Number(old.upvotes || 0) !== Number(report.upvotes || 0)) batch.update(ref, { upvotes: Number(report.upvotes || 0) });
+              if (report.whatsapp) {
+                batch.set(doc(db, 'reportPrivate', report.id), {
+                  ownerUid: user.uid,
+                  whatsapp: report.whatsapp,
+                  createdAt: report.createdAt
+                });
+              }
+              continue;
+            }
+
+            const actualData = actualSnapshot.data() || {};
+            if (user.isAnonymous) {
+              // Pengunjung hanya boleh memperbarui jumlah dukungan.
+              if (Number(actualData.upvotes || 0) !== Number(report.upvotes || 0)) {
+                batch.update(ref, { upvotes: Number(report.upvotes || 0) });
+              }
             } else {
-              batch.update(ref, publicReport(report, old.ownerUid || user.uid));
+              // Petugas memperbarui dokumen yang memang sudah ada.
+              batch.update(ref, publicReport(report, actualData.ownerUid || user.uid));
             }
           }
+
           if (!user.isAnonymous) {
-            for (const old of previous || []) if (!newMap.has(old.id)) {
-              batch.delete(doc(db, 'reports', old.id));
-              batch.delete(doc(db, 'reportPrivate', old.id));
+            for (const old of previous || []) {
+              if (!newMap.has(old.id)) {
+                batch.delete(doc(db, 'reports', old.id));
+                batch.delete(doc(db, 'reportPrivate', old.id));
+              }
             }
           }
+
           await batch.commit();
-          for (const report of reports) {
-            const old = oldMap.get(report.id);
-            if (old && user.isAnonymous && Number(old.upvotes || 0) !== Number(report.upvotes || 0)) {
-              const key = 'mola_voted_tickets_v1';
-              let voted = []; try { voted = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
-              if (Number(report.upvotes || 0) > Number(old.upvotes || 0)) voted = [...new Set([...voted, report.id])];
-              else voted = voted.filter(x => x !== report.id);
-              localStorage.setItem(key, JSON.stringify(voted));
+
+          // Perbarui daftar tiket yang sudah didukung pada perangkat pengunjung.
+          if (user.isAnonymous) {
+            for (const report of reports) {
+              const old = (lastSnapshot || []).find(x => x.id === report.id);
+              if (old && Number(old.upvotes || 0) !== Number(report.upvotes || 0)) {
+                const key = 'mola_voted_tickets_v1';
+                let voted = [];
+                try { voted = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+                if (Number(report.upvotes || 0) > Number(old.upvotes || 0)) {
+                  voted = [...new Set([...voted, report.id])];
+                } else {
+                  voted = voted.filter(x => x !== report.id);
+                }
+                localStorage.setItem(key, JSON.stringify(voted));
+              }
             }
           }
         }

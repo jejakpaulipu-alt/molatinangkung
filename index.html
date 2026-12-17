@@ -1664,6 +1664,26 @@
                     </div>
                 </div>
 
+                ${isAdminMode ? `
+                <div class="mb-5 p-4 rounded-2xl bg-green-50 border border-green-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-green-800 mb-2">
+                        <i class="fa-brands fa-whatsapp mr-1"></i> Kontak WhatsApp Pelapor (Khusus Petugas)
+                    </h4>
+                    ${report.whatsapp ? (() => {
+                        const digits = String(report.whatsapp).replace(/\\D/g, '');
+                        const waNumber = digits.startsWith('0') ? '62' + digits.slice(1)
+                            : (digits.startsWith('8') ? '62' + digits : digits);
+                        return `
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <span class="font-bold text-slate-800">${escapeHTML(report.whatsapp)}</span>
+                            <a href="https://wa.me/${waNumber}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold">
+                                <i class="fa-brands fa-whatsapp"></i> Hubungi via WhatsApp
+                            </a>
+                        </div>`;
+                    })() : `<p class="text-xs text-slate-600">Nomor WhatsApp tidak ditemukan pada data kontak laporan ini.</p>`}
+                </div>` : ''}
+
                 <div class="mb-5">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Uraian Laporan</h4>
                     <p class="text-sm text-slate-700 leading-relaxed bg-white p-4 rounded-2xl border border-slate-200/80">${escapeHTML(report.description)}</p>
@@ -1954,7 +1974,44 @@
       const auth = getAuth(app);
       const db = getFirestore(app);
       let unsubscribeReports = null;
+      let unsubscribePrivateReports = null;
       let lastSnapshot = [];
+      let privateReportContacts = new Map();
+
+      function publishReportsWithPrivateContacts() {
+        const isStaff = !!(auth.currentUser && !auth.currentUser.isAnonymous);
+        const rows = lastSnapshot.map(report => ({
+          ...report,
+          ...(isStaff && privateReportContacts.has(report.id)
+            ? { whatsapp: privateReportContacts.get(report.id).whatsapp || '' }
+            : {})
+        }));
+        window.reportsCache = rows;
+        window.dispatchEvent(new CustomEvent('mola-reports-updated', { detail: rows }));
+      }
+
+      function watchPrivateReports() {
+        if (unsubscribePrivateReports) unsubscribePrivateReports();
+        privateReportContacts = new Map();
+
+        const user = auth.currentUser;
+        if (!user || user.isAnonymous) {
+          publishReportsWithPrivateContacts();
+          return;
+        }
+
+        unsubscribePrivateReports = onSnapshot(collection(db, 'reportPrivate'), (snapshot) => {
+          privateReportContacts = new Map(
+            snapshot.docs.map(d => [d.id, d.data() || {}])
+          );
+          publishReportsWithPrivateContacts();
+        }, (error) => {
+          console.error('Firestore private reports listener:', error);
+          window.dispatchEvent(new CustomEvent('mola-firebase-error', {
+            detail: 'Data kontak pelapor belum dapat dibaca. Periksa Firestore Rules untuk koleksi reportPrivate.'
+          }));
+        });
+      }
 
       function publicReport(report, ownerUid) {
         const clean = { ...report, ownerUid };
@@ -1973,8 +2030,7 @@
           const rows = snapshot.docs.map(d => ({ ...d.data(), id: d.id, upvotedByMe: voted.includes(d.id) }));
           rows.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
           lastSnapshot = rows;
-          window.reportsCache = rows;
-          window.dispatchEvent(new CustomEvent('mola-reports-updated', { detail: rows }));
+          publishReportsWithPrivateContacts();
         }, (error) => {
           console.error('Firestore listener:', error);
           window.dispatchEvent(new CustomEvent('mola-firebase-error', { detail: error.message }));
@@ -1988,6 +2044,12 @@
           return;
         }
         watchReports();
+        if (!user.isAnonymous) {
+          watchPrivateReports();
+        } else {
+          if (unsubscribePrivateReports) unsubscribePrivateReports();
+          privateReportContacts = new Map();
+        }
         window.dispatchEvent(new CustomEvent('mola-auth-ready', { detail: { uid: user.uid, anonymous: user.isAnonymous, email: user.email || '' } }));
       });
 

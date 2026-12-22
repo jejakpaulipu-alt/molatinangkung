@@ -1330,8 +1330,8 @@
         async function uploadAttachmentToDrive(file, ticketId) {
             if (!file) return null;
 
-            if (!DRIVE_UPLOAD_WEB_APP_URL || DRIVE_UPLOAD_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbzCOM0AUUmkKhBZuzOQgzADiUZ7aWmRK3aVHqHLOUhmXEz9KceHGSQpV2iKzG6psHHlcg/exec')) {
-                throw new Error('URL Google Apps Script belum dikonfigurasi oleh administrator.');
+            if (!DRIVE_UPLOAD_WEB_APP_URL || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(DRIVE_UPLOAD_WEB_APP_URL)) {
+                throw new Error('URL Google Apps Script belum dikonfigurasi dengan benar oleh administrator.');
             }
 
             if (file.size > MAX_UPLOAD_SIZE_BYTES) {
@@ -2179,6 +2179,9 @@
         delete clean.upvotedByMe;
         delete clean.attachmentStatus;
         delete clean.driveFolderUrl;
+        // Field ini hanya dipakai di sisi aplikasi dan tidak termasuk
+        // daftar field yang diizinkan oleh Firestore Rules.
+        delete clean.createdAtISO;
         return clean;
       }
 

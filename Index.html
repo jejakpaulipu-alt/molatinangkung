@@ -1256,7 +1256,7 @@
         // URL Web App Google Apps Script. Isi setelah Apps Script di-deploy sebagai Web App.
         // Contoh: https://script.google.com/macros/s/AKfycb.../exec
         const DRIVE_UPLOAD_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzCOM0AUUmkKhBZuzOQgzADiUZ7aWmRK3aVHqHLOUhmXEz9KceHGSQpV2iKzG6psHHlcg/exec';
-        const DRIVE_UPLOAD_TOKEN = 'Saiyongtempatkelahiranku27091997';
+        const DRIVE_UPLOAD_TOKEN = 'tOqbgaMW53lVYZvlQ4f3pyRoAMV5xhj2xGyFCNIK_2w';
         const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // Batas aman per lampiran: 10 MB
 
         let isAdminMode = false;
@@ -1361,11 +1361,16 @@
             // no-cors berarti respons server tidak dapat dibaca browser. Karena itu status
             // hanya menandakan permintaan dikirim, bukan bukti file sudah tersimpan.
             try {
+                const formBody = new URLSearchParams();
+                formBody.append('payload', JSON.stringify(payload));
+
                 await fetch(DRIVE_UPLOAD_WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: formBody.toString()
                 });
             } catch (networkError) {
                 throw new Error('Tidak dapat menghubungi layanan Google Drive. Periksa koneksi internet atau konfigurasi Web App.');

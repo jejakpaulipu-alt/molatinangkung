@@ -97,7 +97,11 @@
                 </span>
                 <span><strong>MODE PETUGAS KECAMATAN TINANGKUNG AKTIF:</strong> Anda dapat memverifikasi laporan, memperbarui status tiket, dan memberi tanggapan resmi.</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="mola-notification-toggle" onclick="toggleStaffNotifications()" class="relative bg-white text-mola-navy hover:bg-blue-50 font-bold px-3 py-1.5 rounded-lg transition text-xs cursor-pointer inline-flex items-center gap-1.5" aria-label="Buka notifikasi petugas">
+                    <i class="fa-solid fa-bell"></i> Notifikasi
+                    <span id="mola-notification-count" class="hidden min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[10px] inline-flex items-center justify-center">0</span>
+                </button>
                 <button onclick="downloadMonthlyReportSummary()" class="bg-white text-mola-navy hover:bg-blue-50 font-bold px-3 py-1.5 rounded-lg transition text-xs cursor-pointer inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-file-csv"></i> Unduh Rekap Bulanan
                 </button>
@@ -106,6 +110,14 @@
                 </button>
             </div>
         </div>
+    </div>
+    <div id="mola-notification-panel" class="hidden fixed right-4 top-24 z-[60] w-[min(92vw,420px)] max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div><div class="font-bold text-slate-800">Notifikasi Laporan Baru</div><div class="text-xs text-slate-500">Pemberitahuan untuk petugas Kecamatan Tinangkung</div></div>
+            <button onclick="clearStaffNotifications()" class="text-xs font-semibold text-blue-700 hover:underline">Bersihkan</button>
+        </div>
+        <div id="mola-notification-list" class="p-3 space-y-2"><p class="p-3 text-sm text-slate-500">Belum ada notifikasi baru.</p></div>
+        <div class="border-t border-slate-100 p-3 flex items-center justify-between gap-2"><button onclick="activateStaffPushNotifications()" class="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Aktifkan Notifikasi HP/Komputer</button><button onclick="toggleStaffNotifications(false)" class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">Tutup</button></div>
     </div>
 
     <!-- ===================================================================== -->
@@ -1256,19 +1268,84 @@
         // URL Web App Google Apps Script. Isi setelah Apps Script di-deploy sebagai Web App.
         // Contoh: https://script.google.com/macros/s/AKfycb.../exec
         const DRIVE_UPLOAD_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzCOM0AUUmkKhBZuzOQgzADiUZ7aWmRK3aVHqHLOUhmXEz9KceHGSQpV2iKzG6psHHlcg/exec';
-        const DRIVE_UPLOAD_TOKEN = 'Saiyongtempatkelahiranku27091997';
+        const DRIVE_UPLOAD_TOKEN = 'tOqbgaMW53lVYZvlQ4f3pyRoAMV5xhj2xGyFCNIK_2w';
         const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // Batas aman per lampiran: 10 MB
 
         let isAdminMode = false;
         let lastCreatedTicket = '';
         let currentPhotoFileName = '';
+        let staffNotifications = [];
+        let staffKnownReportIds = new Set();
+        let staffInitialReportSnapshotReady = false;
+
+        function renderStaffNotifications() {
+            const list = document.getElementById('mola-notification-list');
+            const count = document.getElementById('mola-notification-count');
+            if (!list || !count) return;
+            count.textContent = String(staffNotifications.length);
+            count.classList.toggle('hidden', staffNotifications.length === 0);
+            if (!staffNotifications.length) {
+                list.innerHTML = '<p class="p-3 text-sm text-slate-500">Belum ada notifikasi baru.</p>';
+                return;
+            }
+            list.innerHTML = staffNotifications.map(item => `
+                <button type="button" onclick="openNotificationReport('${String(item.id).replace(/'/g, '')}')" class="w-full rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-left hover:bg-blue-100 transition">
+                    <div class="flex items-start gap-2"><span class="mt-0.5 text-blue-700"><i class="fa-solid fa-file-circle-plus"></i></span><span class="min-w-0 flex-1"><strong class="block text-sm text-slate-800">${escapeNotificationText(item.title || 'Laporan baru')}</strong><span class="block text-xs text-slate-600">${escapeNotificationText(item.id)} · ${escapeNotificationText(item.village || '-')}</span><span class="mt-1 block text-[11px] text-slate-500">${escapeNotificationText(item.time || 'Baru saja')}</span></span></div>
+                </button>`).join('');
+        }
+        function escapeNotificationText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function toggleStaffNotifications(forceOpen) {
+            const panel = document.getElementById('mola-notification-panel');
+            if (!panel) return;
+            const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldOpen);
+            if (shouldOpen) renderStaffNotifications();
+        }
+        function clearStaffNotifications() { staffNotifications = []; renderStaffNotifications(); }
+        async function activateStaffPushNotifications() {
+            try {
+                if (!window.molaFirebase || !window.molaFirebase.enablePushNotifications) throw new Error('Modul notifikasi belum siap. Muat ulang halaman.');
+                await window.molaFirebase.enablePushNotifications(true);
+                showToast('Pendaftaran perangkat untuk notifikasi berhasil. Notifikasi push memerlukan layanan pengirim server yang akan dikonfigurasi berikutnya.', 'success');
+            } catch (error) { showToast(error.message || 'Aktivasi notifikasi gagal.', 'error'); }
+        }
+        function openNotificationReport(ticketId) {
+            toggleStaffNotifications(false);
+            const report = getReports().find(item => item.id === ticketId);
+            if (report) openReportDetail(ticketId);
+            else showToast('Detail laporan belum tersedia. Muat ulang daftar laporan.', 'info');
+        }
+        function processStaffReportSnapshot(rows) {
+            if (!isAdminMode) return;
+            const currentIds = new Set((rows || []).map(item => item.id));
+            if (!staffInitialReportSnapshotReady) {
+                staffKnownReportIds = currentIds;
+                staffInitialReportSnapshotReady = true;
+                return;
+            }
+            const added = (rows || []).filter(item => item.id && !staffKnownReportIds.has(item.id));
+            staffKnownReportIds = currentIds;
+            added.forEach(item => {
+                staffNotifications.unshift({ id: item.id, title: item.title || item.subject || 'Laporan baru', village: item.village || item.villageName || '-', time: item.createdAt || 'Baru saja' });
+                staffNotifications = staffNotifications.slice(0, 30);
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    try { new Notification('MOLA TINANGKUNG: Laporan Baru', { body: `${item.id} · ${item.title || 'Ada laporan masyarakat masuk'}`, icon: './favicon.ico', tag: item.id }); } catch (_) {}
+                }
+            });
+            if (added.length) {
+                renderStaffNotifications();
+                showToast(`${added.length} laporan baru diterima. Buka menu Notifikasi.`, 'info');
+            }
+        }
 
         // Data sampel realistis untuk Kecamatan Tinangkung, Banggai Kepulauan
         // Data awal dikosongkan. Data contoh tidak otomatis dipublikasikan ke database produksi.
         const defaultReports = [];
         let reportsCache = [];
-        window.addEventListener('mola-reports-updated', (event) => { reportsCache = event.detail || []; firebaseReady = true; updateDashboardStats(); renderReportsFeed(); });
-        window.addEventListener('mola-auth-ready', (event) => { if (event.detail && !event.detail.anonymous) { isAdminMode = true; document.getElementById('admin-banner').classList.remove('hidden'); renderReportsFeed(); } });
+        window.addEventListener('mola-reports-updated', (event) => { reportsCache = event.detail || []; firebaseReady = true; processStaffReportSnapshot(reportsCache); updateDashboardStats(); renderReportsFeed(); });
+        window.addEventListener('mola-auth-ready', (event) => { if (event.detail && !event.detail.anonymous) { isAdminMode = true; staffInitialReportSnapshotReady = false; document.getElementById('admin-banner').classList.remove('hidden'); renderReportsFeed(); if (window.molaFirebase && window.molaFirebase.enablePushNotifications) window.molaFirebase.enablePushNotifications(false).catch(err => console.warn('Push belum diaktifkan:', err)); } });
         window.addEventListener('mola-firebase-error', (event) => { showToast(event.detail || 'Kesalahan koneksi Firebase.', 'error'); });
         let firebaseReady = false;
 
@@ -1350,25 +1427,35 @@
 
             const payload = {
                 action: 'upload',
+                token: DRIVE_UPLOAD_TOKEN,
                 ticketId: ticketId,
                 fileName: file.name,
                 mimeType: file.type || 'application/octet-stream',
                 base64: base64
             };
 
-            // Apps Script menerima text/plain untuk menghindari preflight OPTIONS.
-            // mode no-cors membuat respons tidak dapat dibaca browser; status ditampilkan
-            // sebagai permintaan terkirim, bukan sebagai verifikasi final file tersimpan.
-            await fetch(DRIVE_UPLOAD_WEB_APP_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
-            });
+            // Apps Script menerima text/plain agar browser tidak melakukan preflight OPTIONS.
+            // no-cors berarti respons server tidak dapat dibaca browser. Karena itu status
+            // hanya menandakan permintaan dikirim, bukan bukti file sudah tersimpan.
+            try {
+                const formBody = new URLSearchParams();
+                formBody.append('payload', JSON.stringify(payload));
+
+                await fetch(DRIVE_UPLOAD_WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: formBody.toString()
+                });
+            } catch (networkError) {
+                throw new Error('Tidak dapat menghubungi layanan Google Drive. Periksa koneksi internet atau konfigurasi Web App.');
+            }
 
             return {
                 fileName: file.name,
-                status: 'upload-request-sent',
+                status: 'upload-request-sent-unverified',
                 folderUrl: 'https://drive.google.com/drive/folders/1F9pnnyOYd1FWYONUOlyxYd5qbVj9zkvh'
             };
         }
@@ -1458,7 +1545,7 @@
                 openModal('ticket-success-modal');
 
                 if (attachment) {
-                    showToast('Laporan tersimpan. Permintaan pengiriman lampiran telah dikirim; periksa folder Google Drive untuk memastikan file sudah masuk.', 'info');
+                    showToast('Laporan tersimpan. Permintaan lampiran sudah dikirim. Karena respons Apps Script tidak dapat dibaca browser, pastikan file muncul di folder Google Drive.', 'info');
                 } else {
                     showToast('Laporan berhasil dicatat.', 'success');
                 }
@@ -2119,7 +2206,8 @@
     <script type="module">
       import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
       import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-      import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+      import { getFirestore, collection, doc, onSnapshot, writeBatch, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+      import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
 
       const firebaseConfig = {
         apiKey: 'AIzaSyAFaAwbw5j8TX43_Q7R6OQD2h7bRqhi8_A',
@@ -2133,6 +2221,9 @@
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
+      const MOLA_VAPID_PUBLIC_KEY = 'BK01LFGAIP7T3krhfTSKs6KEsom55zeHepqAMwHq1RS8GpqYYpPjZzCqfxlSfxx84E-250_NiAeTShQJ7blnHdc';
+      let messagingInstance = null;
+      let unsubscribeForegroundMessage = null;
       let unsubscribeReports = null;
       let unsubscribePrivateReports = null;
       let lastSnapshot = [];
@@ -2217,6 +2308,33 @@
       });
 
       window.molaFirebase = {
+        enablePushNotifications: async (askPermission = true) => {
+          const user = auth.currentUser;
+          if (!user || user.isAnonymous) throw new Error('Silakan login menggunakan akun petugas terlebih dahulu.');
+          if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Browser ini belum mendukung notifikasi web.');
+          if (!(await isSupported())) throw new Error('Firebase Cloud Messaging tidak didukung browser/perangkat ini.');
+          let permission = Notification.permission;
+          if (permission !== 'granted' && askPermission) permission = await Notification.requestPermission();
+          if (permission !== 'granted') throw new Error('Izin notifikasi belum diberikan. Aktifkan izin notifikasi untuk situs MOLA.');
+          const swUrl = new URL('./firebase-messaging-sw.js', window.location.href);
+          const swScope = new URL('./', window.location.href).pathname;
+          const registration = await navigator.serviceWorker.register(swUrl.pathname, { scope: swScope });
+          messagingInstance = messagingInstance || getMessaging(app);
+          const token = await getToken(messagingInstance, { vapidKey: MOLA_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
+          if (!token) throw new Error('Token perangkat tidak berhasil dibuat. Periksa konfigurasi Web Push Firebase.');
+          let deviceId = localStorage.getItem('mola_staff_device_id');
+          if (!deviceId) { deviceId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`); localStorage.setItem('mola_staff_device_id', deviceId); }
+          await setDoc(doc(db, 'staffDevices', `${user.uid}_${deviceId}`), { uid: user.uid, token, enabled: true, platform: navigator.userAgent.slice(0, 180), updatedAt: serverTimestamp() }, { merge: true });
+          if (!unsubscribeForegroundMessage) {
+            unsubscribeForegroundMessage = onMessage(messagingInstance, payload => {
+              const title = payload.notification?.title || 'MOLA TINANGKUNG';
+              const body = payload.notification?.body || 'Ada pemberitahuan baru.';
+              window.dispatchEvent(new CustomEvent('mola-push-message', { detail: { title, body } }));
+              if (typeof window.showToast === 'function') window.showToast(`${title}: ${body}`, 'info');
+            });
+          }
+          return true;
+        },
         signInStaff: async (email, password) => { await signInWithEmailAndPassword(auth, email, password); },
         markVoted: (ticketId, voted) => { let list = []; try { list = JSON.parse(localStorage.getItem('mola_voted_tickets_v1') || '[]'); } catch (_) {} list = voted ? [...new Set([...list, ticketId])] : list.filter(x => x !== ticketId); localStorage.setItem('mola_voted_tickets_v1', JSON.stringify(list)); },
         signOutStaff: async () => { if (auth.currentUser && !auth.currentUser.isAnonymous) await signOut(auth); },
